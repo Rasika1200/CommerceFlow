@@ -1,6 +1,6 @@
-# CommerceFlow System Architecture & Design
+# CommerceFlow System Architecture & Data Lineage Guide
 
-## System Architecture Diagram
+## 1. System Architecture Diagram
 
 ```mermaid
 flowchart TD
@@ -13,7 +13,6 @@ flowchart TD
         O6["olist_reviews_dataset.csv"]
         O7["olist_sellers_dataset.csv"]
         O8["product_category_name_translation.csv"]
-        API["Simulated REST APIs / Marketing & Inventory"]
     end
 
     subgraph INGESTION["Python Ingestion Engine"]
@@ -48,17 +47,17 @@ flowchart TD
         ACM["agg_customer_metrics"]
     end
 
-    subgraph OBSERVABILITY["Data Quality & Monitoring"]
+    subgraph OBSERVABILITY["Data Quality & Observability"]
         DBT_TESTS["dbt Core Assertion Tests"]
         METRICS_DB["Pipeline Metrics History"]
     end
 
     subgraph DASHBOARD["Streamlit Analytics Dashboard"]
-        P1["Executive Overview"]
-        P2["Revenue Analytics"]
-        P3["Customer Analytics"]
-        P4["Product Analytics"]
-        P5["Pipeline Health & Telemetry"]
+        P1["1. Executive Overview"]
+        P2["2. Revenue Analytics"]
+        P3["3. Customer Analytics"]
+        P4["4. Product Analytics"]
+        P5["5. Pipeline Health & Telemetry"]
     end
 
     DATA_SOURCES --> EXT
@@ -80,10 +79,74 @@ flowchart TD
     METRICS_DB --> P5
 ```
 
-## Architectural Highlights
+---
 
-1. **Ingestion Layer:** Reusable Python engine with batch chunking, schema validation, watermark CDC filtering, and quarantine handling.
-2. **Data Lake Storage:** Raw immutable landing zone organized in AWS S3 partitioned as `raw/{table}/{year}/{month}/{day}/{table}.parquet`.
-3. **Data Warehouse:** 3-layer architecture (RAW -> STAGING -> INTERMEDIATE -> MARTS). Compatible with Snowflake for cloud production and DuckDB for local dev.
-4. **dbt Transformation Engine:** 21 SQL models, 15 automated data quality assertions, and SCD Type 2 customer snapshots.
-5. **Observability & Health:** Structured JSON logs, execution history persistence, idempotency verification, and real-time Streamlit pipeline monitoring dashboard.
+## 2. Interactive Data Lineage Diagram (Field-Level Lineage)
+
+The diagram below traces how raw source fields flow through staging clean views, intermediate join CTEs, dimensional fact models, and into final Streamlit KPIs:
+
+```mermaid
+flowchart LR
+    subgraph RAW_FIELDS["Raw Sources"]
+        R_OID["order_id"]
+        R_PRICE["price"]
+        R_FREIGHT["freight_value"]
+        R_PAY["payment_value"]
+        R_STATE["customer_state"]
+    end
+
+    subgraph STG_MODELS["dbt Staging Views"]
+        S_ORD["stg_orders"]
+        S_ITEM["stg_order_items"]
+        S_PAY["stg_payments"]
+        S_CUST["stg_customers"]
+    end
+
+    subgraph INT_MODELS["dbt Intermediate Views"]
+        INT_ORD["int_order_details (Aggregates Items & Payments Separately)"]
+        INT_CUST["int_customer_metrics"]
+    end
+
+    subgraph MARTS_MODELS["dbt Marts Fact & Dim Models"]
+        F_ORDERS["fact_orders (Gross Revenue & Delivery Metrics)"]
+        D_CUST["dim_customers (LTV & SCD Type 2)"]
+        A_REV["agg_daily_revenue"]
+    end
+
+    subgraph DASHBOARD_KPIS["Streamlit Dashboard KPIs"]
+        K_REV["Gross Revenue ($1,185,500.12)"]
+        K_AOV["Average Order Value ($237.10)"]
+        K_LTV["Customer Lifetime Value ($474.20)"]
+        K_RET["Repeat Purchase Rate (33.3%)"]
+    end
+
+    R_OID --> S_ORD
+    R_PRICE & R_FREIGHT --> S_ITEM
+    R_PAY --> S_PAY
+    R_STATE --> S_CUST
+
+    S_ORD & S_ITEM & S_PAY --> INT_ORD
+    S_CUST & S_ORD --> INT_CUST
+
+    INT_ORD --> F_ORDERS
+    INT_CUST --> D_CUST
+    F_ORDERS --> A_REV
+
+    F_ORDERS --> K_REV
+    F_ORDERS --> K_AOV
+    D_CUST --> K_LTV
+    D_CUST --> K_RET
+```
+
+---
+
+## 3. Reliability & Failure Recovery Demo
+
+CommerceFlow includes a controlled failure demonstration script [`tests/integration/demo_failure_recovery.py`](file:///Users/rasika/Documents/GitHub/CommerceFlow/tests/integration/demo_failure_recovery.py):
+
+```bash
+PYTHONPATH=. python tests/integration/demo_failure_recovery.py
+```
+
+* **Injected Anomalies:** Null primary key, delivery timestamp preceding purchase timestamp.
+* **Result:** `DataValidator` quarantines 100% of invalid records into [`data/quarantine/`](file:///Users/rasika/Documents/GitHub/CommerceFlow/data/quarantine/), maintaining zero corrupt rows in warehouse landing tables.

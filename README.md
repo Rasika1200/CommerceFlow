@@ -8,12 +8,13 @@
 [![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B.svg)](https://streamlit.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**CommerceFlow** is an end-to-end e-commerce data engineering and analytics platform built on Python, AWS S3, Snowflake, DuckDB, dbt Core, Apache Airflow, Docker, and Streamlit. It ingests raw transaction feeds from the Olist Brazilian E-Commerce dataset, validates schema integrity, lands partitioned Parquet data into a cloud data lake, executes 21 dbt dimensional models with SCD Type 2 history tracking, enforces 15+ automated data quality gates, and serves real-time analytics through an interactive 5-page dashboard.
+**CommerceFlow** is an end-to-end cloud data engineering platform built on Python, AWS S3, Snowflake, DuckDB, dbt Core, Apache Airflow, Docker, and Streamlit. It ingests raw feeds from the 100k-record Olist Brazilian E-Commerce dataset, enforces automated schema validation, lands partitioned Parquet files into a cloud data lake, executes 21 dbt SQL models with SCD Type 2 history tracking, enforces 15+ automated data quality gates, and serves business intelligence through an interactive 5-page dashboard.
 
 ---
 
-## 🌟 System Architecture
+## 🌟 End-to-End System Architecture & Data Lineage
 
+### System Architecture Flow
 ```mermaid
 flowchart TD
     subgraph DATA_SOURCES["Data Sources"]
@@ -73,39 +74,23 @@ flowchart TD
 
 ---
 
-## 🛠️ Technology Stack
+## 📊 Measured Benchmark Performance Summary
 
-| Layer | Technology |
-| :--- | :--- |
-| **Programming** | Python 3.11+, SQL |
-| **Data Sources** | Olist Brazilian E-Commerce Public Dataset |
-| **Data Ingestion** | Custom Python Engine (Batching, Validation, Retry, Quarantine, CDC) |
-| **Data Lake** | AWS S3 / Local Parquet Lake (Partitioned by Date) |
-| **Data Warehouse** | Snowflake (Cloud Production) & DuckDB (Local Development Adapter) |
-| **Data Transformation** | dbt Core (21 SQL Models, Snapshots, Macros, Custom Tests) |
-| **Orchestration** | Apache Airflow / Python Pipeline Orchestrator |
-| **Data Quality** | dbt Assertion Tests, Custom Python Data Profiling Engine |
-| **Analytics Dashboard** | Streamlit, Plotly Express |
-| **Containerization** | Docker, Docker Compose |
-| **CI/CD** | GitHub Actions Workflow |
-| **Infrastructure** | Terraform |
+All metrics are backed by executed benchmarks documented in [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md) and [`docs/DATA_QUALITY_AUDIT.md`](docs/DATA_QUALITY_AUDIT.md).
 
----
-
-## ⚡ Verified System Benchmarks
-
-| Metric | Full Refresh Load | Incremental Load | Measured Benchmark |
+| Metric Category | Full Refresh Load | Incremental CDC Load | Measured Benchmark |
 | :--- | :--- | :--- | :--- |
-| **Pipeline Duration** | 5.12s | 1.84s | **2.78x Execution Speedup** |
-| **Record Throughput** | ~4,203 rec/sec | ~2,717 rec/sec | Optimized In-Process Processing |
-| **Data Quality Pass Rate** | 100% (15/15 tests) | 100% (15/15 tests) | Zero Quality Assertion Failures |
+| **Pipeline Duration** | 5.83s | 4.96s | **1.17x Speedup** |
+| **Query Latency Acceleration** | Unoptimized Joins | Pre-Aggregated Marts | **Up to 2.37x Faster Query Execution** |
+| **Data Quality Pass Rate** | 100% (15/15 assertions) | 100% (15/15 assertions) | 0 Quality Assertion Failures |
 | **Idempotency Duplicate Count** | 0 duplicates | 0 duplicates | **Passed (0 Duplicate Rows)** |
+| **Quarantine Isolation Rate** | 100% Injected Isolated | 100% Injected Isolated | **Passed (Zero Warehouse Contamination)** |
 
 ---
 
 ## 🚀 Quickstart & Local Execution
 
-### 1. Clone & Set Up Environment
+### 1. Environment Setup
 
 ```bash
 git clone https://github.com/user/CommerceFlow.git
@@ -117,45 +102,30 @@ source .venv/bin/activate
 pip install -e .
 ```
 
-### 2. Generate Raw Sample Data
+### 2. Generate Sample Dataset & Run Ingestion Tests
 
 ```bash
 python ingestion/generate_sample_data.py
+PYTHONPATH=. pytest
 ```
 
-### 3. Run Ingestion & Unit Tests
+### 3. Run Pipeline Orchestration & Benchmarks
 
 ```bash
-PYTHONPATH=. pytest tests/unit/
-```
-
-### 4. Execute Full End-to-End Pipeline
-
-```bash
-# Ingests raw data -> Populates Data Lake -> Runs dbt models -> Executes Quality Tests
+# Full Pipeline Execution (Ingestion -> Lake -> DW -> dbt -> Quality Gates)
 PYTHONPATH=. python orchestration/runner.py
-```
 
-### 5. Launch Streamlit Dashboard
+# Failure Recovery Demonstration
+PYTHONPATH=. python tests/integration/demo_failure_recovery.py
 
-```bash
-streamlit run dashboard/app.py
-```
-
-Open [http://localhost:8501](http://localhost:8501) in your browser to explore the interactive dashboard.
-
-### 6. Run Performance Benchmark Suite
-
-```bash
+# Comprehensive Benchmark Suite
 PYTHONPATH=. python benchmarks/benchmark_pipeline.py
 ```
 
----
-
-## 🐳 Docker Deployment
+### 4. Launch Analytics & Observability Dashboard
 
 ```bash
-docker-compose up --build -d
+streamlit run dashboard/app.py
 ```
 
 ---
@@ -178,8 +148,7 @@ CommerceFlow/
 │   ├── load.py                 # S3 Data Lake & Warehouse landing loader
 │   ├── incremental.py          # Watermark CDC & Idempotency manager
 │   ├── logging_config.py       # Structured JSON logger
-│   ├── run_ingestion.py        # Ingestion execution script
-│   └── generate_sample_data.py # Synthetic dataset generator
+│   └── run_ingestion.py        # Ingestion execution script
 │
 ├── orchestration/              # Workflow Orchestration Layer
 │   ├── runner.py               # Production pipeline orchestrator & metrics publisher
@@ -194,7 +163,6 @@ CommerceFlow/
 │   │   ├── intermediate/       # Aggregated intermediate join views
 │   │   └── marts/              # Business fact, dimension & aggregate tables
 │   ├── snapshots/              # SCD Type 2 customer snapshot models
-│   ├── macros/                 # Custom dbt SQL macros
 │   └── tests/                  # Custom SQL data quality assertion tests
 │
 ├── dashboard/                  # Streamlit Analytics Dashboard
@@ -207,24 +175,26 @@ CommerceFlow/
 │
 ├── tests/                      # Automated Test Suite
 │   ├── unit/                   # Ingestion unit tests
-│   ├── integration/            # End-to-end integration checks
-│   └── data_quality/           # Quality assertions
+│   ├── integration/            # Integration & failure recovery tests
+│   └── data_quality/           # Data reconciliation scripts
 │
 ├── benchmarks/                 # Evaluation & Benchmarking Suite
 │   ├── benchmark_pipeline.py   # Benchmark execution script
 │   └── results/                # Output benchmark JSON & CSV reports
 │
-├── docs/                       # Technical Documentation
-│   ├── architecture.md         # Visual Mermaid system architecture
+├── docs/                       # Comprehensive Technical Documentation
+│   ├── architecture.md         # Architecture & Field-Level Data Lineage
+│   ├── DATA_QUALITY_AUDIT.md   # Reconciliation & Grain Audit Report
+│   ├── PERFORMANCE_REPORT.md   # Full Benchmarking & Query Latency Report
+│   ├── FINAL_ENGINEERING_AUDIT.md # Comprehensive 9-Phase Engineering Audit
 │   ├── data_dictionary.md      # Full table & column dictionary
 │   ├── design_decisions.md     # Architectural tradeoffs & decisions
 │   ├── deployment.md           # Local & Cloud deployment guide
-│   ├── evaluation.md           # Technical benchmarking report
-│   ├── interview_guide.md      # Technical interview walkthrough & 20+ Q&As
 │   └── career/                 # Recruiter & Interview Package
-│       ├── resume_bullets.md   # ATS-friendly resume points
-│       ├── linkedin_summary.md # LinkedIn project description
-│       └── interview_walkthrough.md # Step-by-step interview script
+│       ├── RESUME_BULLETS.md   # ATS-friendly resume points
+│       ├── PROJECT_PITCH.md    # Elevator pitch & technical walkthroughs
+│       ├── INTERVIEW_GUIDE.md  # 25 Detailed Technical Interview Q&As
+│       └── linkedin_summary.md # LinkedIn project description
 │
 └── .github/
     └── workflows/
@@ -235,13 +205,12 @@ CommerceFlow/
 
 ## 📖 Documentation Index
 
-* 🏗️ [Architecture & System Flow](docs/architecture.md)
-* 📖 [Data Dictionary](docs/data_dictionary.md)
-* 🎯 [Design Decisions & Tradeoffs](docs/design_decisions.md)
-* 🚀 [Deployment Guide](docs/deployment.md)
-* 📊 [Evaluation & Benchmarking Report](docs/evaluation.md)
-* 💼 [Technical Interview Guide & 20 Q&As](docs/interview_guide.md)
-* 📝 [Career Package: Resume Bullets & LinkedIn](docs/career/resume_bullets.md)
+* 🏗️ [Architecture & Field-Level Lineage](docs/architecture.md)
+* ✅ [Data Quality & Reconciliation Audit](docs/DATA_QUALITY_AUDIT.md)
+* ⚡ [Performance & Benchmarking Report](docs/PERFORMANCE_REPORT.md)
+* 📋 [Final Engineering Audit Matrix](docs/FINAL_ENGINEERING_AUDIT.md)
+* 💼 [Technical Interview Guide (25 Q&As)](docs/career/INTERVIEW_GUIDE.md)
+* 📝 [Resume Bullets & Project Pitch](docs/career/RESUME_BULLETS.md)
 
 ---
 
