@@ -1,0 +1,63 @@
+version: 2
+
+sources:
+  - name: raw_data
+    schema: raw
+    tables:
+      - name: olist_orders_dataset
+      - name: olist_order_items_dataset
+      - name: olist_customers_dataset
+      - name: olist_products_dataset
+      - name: olist_order_payments_dataset
+      - name: olist_order_reviews_dataset
+      - name: olist_sellers_dataset
+      - name: product_category_name_translation
+
+models:
+  - name: stg_orders
+    description: "Staged orders table containing purchase lifecycle timestamps and status"
+    columns:
+      - name: order_id
+        description: "Primary key for order"
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Foreign key to customer"
+        tests:
+          - not_null
+
+  - name: stg_order_items
+    description: "Staged order line items with pricing and freight costs"
+    columns:
+      - name: order_item_key
+        tests:
+          - unique
+          - not_null
+      - name: order_id
+        tests:
+          - not_null
+
+  - name: stg_customers
+    description: "Staged customer demographics and geography"
+    columns:
+      - name: customer_id
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_products
+    description: "Staged product catalog details"
+    columns:
+      - name: product_id
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_payments
+    description: "Staged payment transaction details"
+    columns:
+      - name: payment_key
+        tests:
+          - unique
+          - not_null

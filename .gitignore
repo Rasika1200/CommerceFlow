@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment and Secrets
+.env
+*.pem
+*.key
+credentials.json
+
+# Data and Local Warehouses
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+*.duckdb
+*.db
+*.sqlite
+target/
+dbt_packages/
+
+# Logs and Benchmarks temporary output
+logs/*.log
+*.log
+benchmarks/results/*.json
+!benchmarks/results/.gitkeep
+
+# IDEs
+.vscode/
+.idea/
+.DS_Store
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup

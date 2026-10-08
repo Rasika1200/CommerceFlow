@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "commerceflow"
+version = "1.0.0"
+description = "CommerceFlow: Production-Grade Cloud Data Engineering & Analytics Platform"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "CommerceFlow Engineering Team" }
+]
+dependencies = [
+    "duckdb>=1.0.0",
+    "dbt-core>=1.8.0",
+    "dbt-duckdb>=1.8.0",
+    "pandas>=2.0.0",
+    "polars>=0.20.0",
+    "pyarrow>=14.0.0",
+    "streamlit>=1.30.0",
+    "plotly>=5.18.0",
+    "boto3>=1.34.0",
+    "pydantic>=2.5.0",
+    "pyyaml>=6.0",
+    "rich>=13.0.0",
+    "click>=8.1.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.1.0"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
