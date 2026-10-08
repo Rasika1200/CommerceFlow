@@ -25,7 +25,7 @@ st.markdown("In-depth analysis of revenue trends, regional performance, payment 
 st.subheader("🗺️ Revenue by Geographic Region (State)")
 geo_sql = """
 SELECT
-    primary_state as customer_state,
+    customer_state,
     aggregate_revenue as total_revenue,
     aggregate_orders as total_orders
 FROM main_marts.agg_customer_metrics
