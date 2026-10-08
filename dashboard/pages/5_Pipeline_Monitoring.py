@@ -2,12 +2,21 @@
 Page 5: Data Pipeline Monitoring & Observability Dashboard
 """
 
+import sys
 import os
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
 import glob
 import pandas as pd
 import streamlit as st
 import plotly.express as px
-from dashboard.components.db import run_query, get_pipeline_metrics_history
+
+try:
+    from dashboard.components.db import run_query, get_pipeline_metrics_history
+except ImportError:
+    from components.db import run_query, get_pipeline_metrics_history
 
 st.set_page_config(page_title="Pipeline Monitoring | CommerceFlow", layout="wide")
 
