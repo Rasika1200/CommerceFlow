@@ -1,12 +1,16 @@
 """
 Authentication and JWT Security Module for CommerceFlow 2.0.
 Handles password hashing, token generation, and user registration/login.
+Includes zero-dependency fallback for JWT encoding/decoding using Python stdlib (hmac, hashlib, base64).
 """
 
 import os
 import uuid
+import json
+import time
+import hmac
+import base64
 import hashlib
-import jwt
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, Optional
 from saas.db import get_db_connection
@@ -14,6 +18,20 @@ from saas.db import get_db_connection
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", "commerceflow_super_secret_jwt_key_2026")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 # 24 hours
+
+# Try importing external PyJWT, otherwise use native stdlib implementation
+try:
+    import jwt as pyjwt
+    HAS_PYJWT = True
+except ImportError:
+    HAS_PYJWT = False
+
+def _b64url_encode(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b'=').decode('utf-8')
+
+def _b64url_decode(data: str) -> bytes:
+    padding = '=' * (4 - (len(data) % 4)) if len(data) % 4 != 0 else ''
+    return base64.urlsafe_b64decode((data + padding).encode('utf-8'))
 
 def hash_password(password: str) -> str:
     """Hashes password using PBKDF2-HMAC-SHA256 with salt."""
@@ -35,15 +53,46 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     """Generates signed JWT access token."""
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
-    to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    exp_timestamp = int(expire.timestamp())
+    to_encode.update({"exp": exp_timestamp})
+
+    if HAS_PYJWT:
+        try:
+            return pyjwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+        except Exception:
+            pass
+
+    # Native Python stdlib fallback
+    header = {"alg": "HS256", "typ": "JWT"}
+    header_b64 = _b64url_encode(json.dumps(header, separators=(',', ':')).encode('utf-8'))
+    payload_b64 = _b64url_encode(json.dumps(to_encode, separators=(',', ':')).encode('utf-8'))
+    sig = hmac.new(SECRET_KEY.encode('utf-8'), f"{header_b64}.{payload_b64}".encode('utf-8'), hashlib.sha256).digest()
+    sig_b64 = _b64url_encode(sig)
+    return f"{header_b64}.{payload_b64}.{sig_b64}"
 
 def decode_access_token(token: str) -> Optional[dict]:
     """Decodes and validates JWT access token."""
+    if HAS_PYJWT:
+        try:
+            return pyjwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        except Exception:
+            pass
+
+    # Native Python stdlib fallback
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        parts = token.split('.')
+        if len(parts) != 3:
+            return None
+        header_b64, payload_b64, sig_b64 = parts
+        expected_sig = _b64url_encode(hmac.new(SECRET_KEY.encode('utf-8'), f"{header_b64}.{payload_b64}".encode('utf-8'), hashlib.sha256).digest())
+        if not hmac.compare_digest(sig_b64, expected_sig):
+            return None
+        payload_bytes = _b64url_decode(payload_b64)
+        payload = json.loads(payload_bytes.decode('utf-8'))
+        if "exp" in payload and time.time() > payload["exp"]:
+            return None
         return payload
-    except jwt.PyJWTError:
+    except Exception:
         return None
 
 def register_user(email: str, password: str, full_name: str) -> Dict[str, Any]:
