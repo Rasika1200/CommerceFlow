@@ -1,46 +1,95 @@
-# Python
+# ==============================================================================
+# CommerceFlow .gitignore - Safe & Clean Repository Configuration
+# ==============================================================================
+
+# 1. Python & Bytecode
 __pycache__/
 *.py[cod]
 *$py.class
-.venv/
-env/
-venv/
+*.so
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
 *.egg-info/
-.pytest_cache/
-.coverage
-htmlcov/
+.installed.cfg
+*.egg
 
-# Environment and Secrets
+# 2. Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# 3. Environment Variables, Secrets & Credentials
 .env
+.env.*
+!.env.example
 *.pem
 *.key
+*.cert
+*.crt
 credentials.json
+.streamlit/secrets.toml
 
-# Data and Local Warehouses
+# 4. Local Databases & Warehouse Storage
+*.duckdb
+*.duckdb.wal
+*.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# 5. Local Data, Quarantine & User Workspace Storage
+# Preserves directory structures via .gitkeep while ignoring runtime data files
 data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+data/quarantine/*
+!data/quarantine/.gitkeep
+data/test_quarantine/*
+!data/test_quarantine/.gitkeep
 data/saas_workspaces/
-data/test_quarantine/
-*.duckdb
-*.db
-*.sqlite
+data/backups/
+
+# 6. dbt & Analytical Pipeline Artifacts
 target/
 dbt_packages/
+dbt_modules/
+logs/
 
-# Logs and Benchmarks temporary output
-logs/*.log
-*.log
+# 7. Testing, Coverage & Benchmarks
+.pytest_cache/
+.coverage
+htmlcov/
 benchmarks/results/*.json
 !benchmarks/results/.gitkeep
+*.log
 
-# IDEs
+# 8. Temporary Files & Editor Configs
+.DS_Store
+Thumbs.db
 .vscode/
 .idea/
-.DS_Store
+*.swp
+*.swo
+*~
+*.tmp
+*.bak
 
-# Terraform
+# 9. Cloud Infrastructure & Terraform
 .terraform/
 *.tfstate
 *.tfstate.backup

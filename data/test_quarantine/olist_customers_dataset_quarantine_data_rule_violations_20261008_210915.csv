@@ -1,2 +1,0 @@
-customer_id,customer_unique_id,customer_zip_code_prefix,customer_city,customer_state,quarantine_reason,quarantine_timestamp,run_id
-c1,u1,12345,sao paulo,SP,Duplicate primary key ['customer_id']; ,2026-10-08T21:09:15.426236,run_20261008_210915_6245d0

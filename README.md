@@ -1,7 +1,7 @@
 # CommerceFlow 3.0: Commercial Self-Service Data Analytics SaaS
 
 > **"Your data. Beautifully understood."**  
-> *Upload your spreadsheets, discover meaningful insights, and create beautiful dashboards without writing code.*
+> *Upload spreadsheets, discover meaningful insights, and create beautiful dashboards without writing code.*
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![DuckDB](https://img.shields.io/badge/DuckDB-Vectorized%20OLAP-yellow.svg)](https://duckdb.org/)
@@ -10,238 +10,301 @@
 [![Multi-Tenant](https://img.shields.io/badge/Multi--Tenant-Isolated%20Workspaces-indigo.svg)](docs/COMMERCEFLOW_3_PRODUCT_OVERVIEW.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**CommerceFlow 3.0** is a commercial-grade, multi-tenant self-service data engineering and visual analytics SaaS platform. Designed for small business owners, operators, entrepreneurs, and analysts, CommerceFlow replaces fragile spreadsheets and complex developer dashboards with a unified, no-code workflow.
+---
+
+## 1. Project Overview
+
+**CommerceFlow 3.0** is an open-source, commercial-grade self-service data analytics and visualization SaaS platform built for small business owners, operators, entrepreneurs, marketing professionals, and analysts.
+
+Traditional business intelligence platforms require complex data engineering setups, expensive cloud warehouses, and technical query languages. Spreadsheets, while universal, frequently break under large data volumes, lack automated quality validation, and require tedious manual pivot tables.
+
+CommerceFlow bridges this gap:
+- **For Non-Technical Users:** Upload any CSV or Excel file, receive an instant **Data Quality Health Score (0–100)**, create interactive charts with plain-English controls (*Compare By*, *Measure*, *Calculation*), assemble executive dashboards, and explore automated statistical insights in under 3 minutes.
+- **For Engineers & Recruiters:** Built upon a production-grade data engineering foundation—featuring automated schema validation, quarantine isolation, partitioned Apache Parquet data lake landing, dbt Core dimensional models (facts/dims/SCD Type 2), vectorized DuckDB/Snowflake OLAP queries, and multi-tenant workspace isolation.
 
 ---
 
-## ⚡ Core SaaS Features at a Glance
+## 2. Key Features
 
-- **Public Landing Page & Instant Demo:** Modern high-conversion landing page with a zero-barrier interactive Demo Mode exploring preloaded retail datasets without registration.
-- **Dedicated Authentication:** Secure login and registration with salted PBKDF2-HMAC-SHA256 password hashing and JWT token handling.
-- **Personalized Home:** High-level executive scorecards (My Datasets, My Dashboards, Recent Activity, Storage Used) with quick actions and zero-state onboarding.
-- **4-Step Guided Spreadsheet Uploader:** Seamless drag-and-drop CSV and Excel (.xlsx, .xls) uploads with automated schema inference and visual 0–100 Data Quality Health Check.
-- **My Data Library:** Searchable, sortable dataset repository with preview, renaming, CSV export, and confirmed deletion.
-- **No-Code Chart Builder:** Friendly exploration controls (*Compare By*, *Measure*, *Calculation*) with smart chart recommendations (Bar, Line, Area, Donut, Scatter, Table) and date grouping.
-- **Interactive Dashboards:** Compose KPI summary cards and dynamic charts into saved, reusable visual dashboards.
-- **Automated Insights:** Verified mathematical findings detailing volume distributions, leading category drivers, and benchmark averages without external AI data leaks.
-- **Activity Feed:** Plain-English audit history tracking uploads and quality verifications.
-- **Multi-Tenant Security:** Strict database workspace scoping and physical Parquet partition isolation.
-
----
-
-## 📚 Product & Engineering Documentation
-
-- [Product Overview & Architecture](docs/COMMERCEFLOW_3_PRODUCT_OVERVIEW.md)
-- [UI/UX Design System Specification](docs/UI_UX_DESIGN.md)
-- [User Guide & Walkthrough](docs/USER_GUIDE.md)
-- [SaaS Test & User Acceptance Report](docs/SAAS_TEST_REPORT.md)
-- [Production Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
-- [Product Launch Checklist](docs/PRODUCT_LAUNCH_CHECKLIST.md)
+- **🚀 Public Landing Page & Instant Demo:** Modern high-conversion landing page with an interactive, zero-barrier Demo Mode exploring preloaded retail datasets without registration.
+- **🔐 Dedicated Authentication:** Secure login and registration with salted PBKDF2-HMAC-SHA256 password hashing and signed JWT session management.
+- **🏠 Personalized User Home:** High-level executive scorecards (My Datasets, My Dashboards, Recent Activity, Storage Used) with quick actions and zero-state onboarding.
+- **📥 4-Step Guided Dataset Uploader:** Drag-and-drop CSV and Excel (.xlsx, .xls) uploads with automated schema inference and visual 0–100 Data Quality Health Checks.
+- **📁 My Data Library:** Searchable, sortable dataset repository with 20-row preview, dataset renaming, clean CSV export, and confirmed deletion.
+- **📈 No-Code Chart Builder:** Intuitive visual query interface replacing SQL with smart chart recommendations (Bar, Line, Area, Donut, Scatter, Table) and date grouping (Day, Week, Month, Quarter, Year).
+- **📊 Saved Dashboard Builder:** Compose KPI summary cards and dynamic charts into saved, reusable visual dashboards with JSON export.
+- **💡 Automated Insights & Ask Your Data:** Deterministic mathematical findings detailing volume distributions, leading category drivers, and benchmark averages without external AI data leaks.
+- **⚡ Plain-English Activity Feed:** Human-readable audit history tracking uploads, quality checks, and dashboard updates with real-time status badges.
+- **🛡️ Multi-Tenant Security & Isolation:** Strict database workspace scoping and physical Parquet partition isolation (`./data/saas_workspaces/{ws_id}/`).
 
 ---
 
-## 🌟 End-to-End System Architecture & Data Lineage
+## 3. Application Screenshots
 
-### System Architecture Flow
+### Public Landing Page
+> *Modern SaaS landing page presenting value proposition, interactive preview mockup, 3-step workflow, and instant Demo Mode access.*
+![Landing Page](docs/screenshots/01_landing_page.png)
+
+### Personalized User Dashboard
+> *Personalized home screen showing high-level metric cards, quick actions, recent datasets, and persistent dashboards.*
+![User Dashboard](docs/screenshots/02_user_dashboard.png)
+
+### 4-Step Dataset Upload & Quality Profiling
+> *Drag-and-drop file upload with automated schema inference and visual 0–100 Data Quality Health Score.*
+![Dataset Upload](docs/screenshots/03_dataset_upload.png)
+
+### No-Code Analytics Builder
+> *Select categories and measures with smart chart recommendations and interactive Plotly visualization.*
+![Analytics Builder](docs/screenshots/04_analytics_builder.png)
+
+### Interactive Saved Dashboards
+> *Multi-KPI scorecards and responsive visual chart grids saved persistently across sessions.*
+![Saved Dashboards](docs/screenshots/05_saved_dashboards.png)
+
+### Automated Data Insights
+> *Deterministic mathematical observations and instant calculated answers calculated directly in DuckDB.*
+![Automated Insights](docs/screenshots/06_automated_insights.png)
+
+---
+
+## 4. Technology Stack
+
+| Domain | Technologies | Purpose in CommerceFlow |
+| :--- | :--- | :--- |
+| **Frontend** | Streamlit, Custom SaaS CSS, Plotly Express | Modern SaaS interface, responsive grid layouts, and interactive visualizations |
+| **Backend Core** | Python 3.11+, FastAPI (API Router) | Application business logic, dataset profiling, and REST endpoints |
+| **Metadata DB** | SQLite (WAL Mode, Dict Row Factory) | User authentication, workspaces, dataset registry, dashboards, activities |
+| **OLAP Engine** | DuckDB (Embedded Vectorized OLAP) | Instant columnar queries executed read-only directly on Parquet files |
+| **Tenant Storage** | Apache Parquet (ZSTD Compressed) | Isolated tenant data partitions (`data/saas_workspaces/{ws_id}/`) |
+| **Data Modeling** | dbt Core 1.8+ | 21 dimensional models (Staging, Intermediate, Marts, SCD Type 2) |
+| **Orchestration** | Apache Airflow, ThreadPoolExecutor | Asynchronous background workers and scheduled batch pipelines |
+| **Security & Auth** | PBKDF2-HMAC-SHA256, PyJWT (stdlib fallback) | Cryptographic password hashing and signed JWT access tokens |
+| **Testing** | Pytest, Pytest-Cov | Unit, integration, and SaaS multi-tenant test suites |
+
+---
+
+## 5. System Architecture
+
 ```mermaid
 flowchart TD
-    subgraph DATA_SOURCES["Data Sources"]
-        O1["Olist E-Commerce CSV Datasets"]
-        API["Simulated REST APIs / Marketing & Inventory"]
+    subgraph CLIENT["Client & Presentation Layer"]
+        LANDING["Public Landing Page / Demo Mode"]
+        AUTH_UI["Dedicated Login / Sign Up"]
+        APP_UI["CommerceFlow 3.0 SaaS Dashboard\n(Home, Upload, My Data, Charts, Dashboards, Insights)"]
     end
 
-    subgraph INGESTION["Python Ingestion Engine"]
-        EXT["Extract (extract.py)"]
-        VAL["Validate & Profile (validate.py)"]
-        INC["Watermark CDC (incremental.py)"]
-        QUAR["Data Quarantine (data/quarantine)"]
+    subgraph SAAS_BACKEND["SaaS Application Core"]
+        AUTH_SVC["Auth Service (PBKDF2 / JWT)"]
+        WS_SVC["Workspace Isolation Engine"]
+        INGEST_SVC["Generalized Ingestion Engine (CSV / Excel)"]
+        VAL_SVC["Data Quality Profiling Engine"]
+        ANALYTICS_SVC["DuckDB Analytics Engine (Vectorized OLAP)"]
+        WORKER_SVC["Background Task Manager (ThreadPool)"]
     end
 
-    subgraph DATA_LAKE["AWS S3 Data Lake"]
-        RAW_LAKE["raw/{table}/{year}/{month}/{day}/{table}.parquet"]
-        MANIFESTS["Manifest Metadata JSON"]
+    subgraph STORAGE["Storage & Partitioning Layer"]
+        SQLITE_DB[("SQLite Metadata DB\nsaas_metadata.db")]
+        PARQUET_STORE[("Tenant Storage Partitions\ndata/saas_workspaces/{ws_id}/")]
+        QUARANTINE_STORE[("Quarantine Storage\ndata/quarantine/")]
     end
 
-    subgraph WAREHOUSE["Data Warehouse (Snowflake / DuckDB)"]
-        RAW_SCHEMA["RAW Landing Schema"]
-        STG_SCHEMA["dbt STAGING Layer"]
-        INT_SCHEMA["dbt INTERMEDIATE Layer"]
-        MARTS_SCHEMA["dbt MARTS Layer"]
-    end
+    CLIENT --> AUTH_SVC
+    AUTH_SVC --> SQLITE_DB
+    CLIENT --> WS_SVC
+    WS_SVC --> SQLITE_DB
 
-    subgraph OBSERVABILITY["Data Quality & Observability"]
-        DBT_TESTS["dbt Data Quality Assertions"]
-        METRICS_DB["Execution History & Metrics"]
-    end
+    APP_UI --> INGEST_SVC
+    INGEST_SVC --> VAL_SVC
+    VAL_SVC -->|Invalid Rows| QUARANTINE_STORE
+    VAL_SVC -->|Clean Datasets| PARQUET_STORE
+    INGEST_SVC --> SQLITE_DB
+    INGEST_SVC --> WORKER_SVC
 
-    subgraph DASHBOARD["Streamlit Analytics Dashboard"]
-        D1["1. Executive Overview"]
-        D2["2. Revenue Analytics"]
-        D3["3. Customer Analytics"]
-        D4["4. Product Analytics"]
-        D5["5. Pipeline Health Telemetry"]
-    end
-
-    DATA_SOURCES --> EXT
-    EXT --> VAL
-    VAL -->|Valid Records| INC
-    VAL -->|Bad Records| QUAR
-    INC --> RAW_LAKE
-    INC --> MANIFESTS
-    INC --> RAW_SCHEMA
-
-    RAW_SCHEMA --> STG_SCHEMA
-    STG_SCHEMA --> INT_SCHEMA
-    INT_SCHEMA --> MARTS_SCHEMA
-
-    MARTS_SCHEMA --> DBT_TESTS
-    DBT_TESTS --> METRICS_DB
-    MARTS_SCHEMA --> DASHBOARD
-    METRICS_DB --> D5
+    APP_UI --> ANALYTICS_SVC
+    ANALYTICS_SVC --> PARQUET_STORE
+    ANALYTICS_SVC --> SQLITE_DB
 ```
 
----
-
-## 📊 Measured Benchmark Performance Summary
-
-All metrics are backed by executed benchmarks documented in [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md) and [`docs/DATA_QUALITY_AUDIT.md`](docs/DATA_QUALITY_AUDIT.md).
-
-| Metric Category | Full Refresh Load | Incremental CDC Load | Measured Benchmark |
-| :--- | :--- | :--- | :--- |
-| **Pipeline Duration** | 5.83s | 4.96s | **1.17x Speedup** |
-| **Query Latency Acceleration** | Unoptimized Joins | Pre-Aggregated Marts | **Up to 2.37x Faster Query Execution** |
-| **Data Quality Pass Rate** | 100% (15/15 assertions) | 100% (15/15 assertions) | 0 Quality Assertion Failures |
-| **Idempotency Duplicate Count** | 0 duplicates | 0 duplicates | **Passed (0 Duplicate Rows)** |
-| **Quarantine Isolation Rate** | 100% Injected Isolated | 100% Injected Isolated | **Passed (Zero Warehouse Contamination)** |
+For detailed specifications, see [docs/architecture.md](docs/architecture.md).
 
 ---
 
-## 🚀 Quickstart & Local Execution
+## 6. Getting Started
 
-### 1. Environment Setup
+### Prerequisites
+- **Python:** Version 3.11 or higher (Python 3.11, 3.12, 3.13, 3.14 supported).
+- **Git:** Version 2.20+.
+- **OS:** macOS, Linux, or Windows (WSL recommended).
+
+---
+
+## 7. Installation
 
 ```bash
-git clone https://github.com/user/CommerceFlow.git
+# 1. Clone the repository
+git clone https://github.com/your-username/CommerceFlow.git
 cd CommerceFlow
 
-# Create virtual environment & install dependencies
+# 2. Create and activate a Python virtual environment
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+
+# 3. Install dependencies in editable mode
+pip install --upgrade pip
 pip install -e .
 ```
 
-### 2. Generate Sample Dataset & Run Ingestion Tests
+---
 
+## 8. Environment Configuration
+
+Copy the example environment configuration file:
 ```bash
-python ingestion/generate_sample_data.py
-PYTHONPATH=. pytest
+cp .env.example .env
 ```
 
-### 3. Run Pipeline Orchestration & Benchmarks
-
+Review and adjust settings in `.env` as needed:
 ```bash
-# Full Pipeline Execution (Ingestion -> Lake -> DW -> dbt -> Quality Gates)
-PYTHONPATH=. python orchestration/runner.py
+# Core Settings
+ENVIRONMENT=local
+JWT_SECRET_KEY=your_jwt_secret_key_change_in_production_min_32_chars
+SAAS_DB_PATH=./data/saas_metadata.db
+MAX_FILE_SIZE_MB=50
 
-# Failure Recovery Demonstration
-PYTHONPATH=. python tests/integration/demo_failure_recovery.py
-
-# Comprehensive Benchmark Suite
-PYTHONPATH=. python benchmarks/benchmark_pipeline.py
+# Web Application
+STREAMLIT_SERVER_PORT=8501
+STREAMLIT_SERVER_HEADLESS=true
 ```
 
-### 4. Launch Analytics & Observability Dashboard
+---
 
+## 9. Running Locally
+
+### Launch the CommerceFlow 3.0 SaaS Application
 ```bash
+# Start Streamlit application
 streamlit run dashboard/app.py
 ```
+Open **`http://localhost:8501`** in your browser.
+- Click **"✨ Try Interactive Demo"** to explore the application with preloaded retail sample data.
+- Or click **"Get Started Free"** to register a new account and upload your own spreadsheets.
+
+### Run Background Pipelines & Benchmark Runs (Optional)
+```bash
+# Execute end-to-end data engineering pipeline
+python orchestration/runner.py --full-refresh
+
+# Run performance benchmarking suite
+python benchmarks/run_benchmarks.py
+```
 
 ---
 
-## 📁 Repository Structure
+## 10. Testing
 
+Execute the comprehensive automated test suite with `pytest`:
+
+```bash
+# Run all automated tests
+PATH="$PWD/.venv/bin:$PATH" PYTHONPATH=. pytest tests/ -v
 ```
+
+### Verified Test Suite Summary (11 / 11 Passed - 100%)
+- `tests/integration/test_pipeline_integration.py`: End-to-end extraction, validation, Parquet landing, and dbt transformation.
+- `tests/saas/test_dashboard_activity.py`: Saved dashboard CRUD, multi-tenant isolation, activity logging, and sample data generation.
+- `tests/saas/test_saas_platform.py`: User registration, salted password hashing, JWT authentication, and tenant workspace isolation.
+- `tests/unit/test_ingestion.py`: Data validator profiling, quarantine duplicate isolation, and idempotency key hashing.
+
+---
+
+## 11. Project Structure
+
+```text
 CommerceFlow/
-├── README.md
-├── LICENSE
-├── .gitignore
-├── .env.example
-├── pyproject.toml
-├── docker-compose.yml
-├── Dockerfile
-│
-├── ingestion/                  # Data Extraction & Validation Engine
-│   ├── extract.py              # CSV/REST API ingestion with retry resilience
-│   ├── validate.py             # Schema validation, profiling & quarantine
-│   ├── load.py                 # S3 Data Lake & Warehouse landing loader
-│   ├── incremental.py          # Watermark CDC & Idempotency manager
-│   ├── logging_config.py       # Structured JSON logger
-│   └── run_ingestion.py        # Ingestion execution script
-│
-├── orchestration/              # Workflow Orchestration Layer
-│   ├── runner.py               # Production pipeline orchestrator & metrics publisher
-│   └── dags/
-│       └── commerceflow_pipeline.py # Apache Airflow DAG definition
-│
-├── transformations/            # dbt Transformation Engine
-│   ├── dbt_project.yml         # dbt project configuration
-│   ├── profiles.yml            # DuckDB (Local) & Snowflake (Cloud) targets
-│   ├── models/
-│   │   ├── staging/            # Staging views & cleaned column mappings
-│   │   ├── intermediate/       # Aggregated intermediate join views
-│   │   └── marts/              # Business fact, dimension & aggregate tables
-│   ├── snapshots/              # SCD Type 2 customer snapshot models
-│   └── tests/                  # Custom SQL data quality assertion tests
-│
-├── dashboard/                  # Streamlit Analytics Dashboard
-│   ├── app.py                  # Main entry point & visual landing page
-│   ├── pages/                  # 5 Analytics & Telemetry Pages
-│   └── components/             # Database connection & query utilities
-│
-├── infrastructure/             # Infrastructure as Code
-│   └── terraform/              # AWS S3 & Snowflake Terraform definitions
-│
-├── tests/                      # Automated Test Suite
-│   ├── unit/                   # Ingestion unit tests
-│   ├── integration/            # Integration & failure recovery tests
-│   └── data_quality/           # Data reconciliation scripts
-│
-├── benchmarks/                 # Evaluation & Benchmarking Suite
-│   ├── benchmark_pipeline.py   # Benchmark execution script
-│   └── results/                # Output benchmark JSON & CSV reports
-│
-├── docs/                       # Comprehensive Technical Documentation
-│   ├── architecture.md         # Architecture & Field-Level Data Lineage
-│   ├── DATA_QUALITY_AUDIT.md   # Reconciliation & Grain Audit Report
-│   ├── PERFORMANCE_REPORT.md   # Full Benchmarking & Query Latency Report
-│   ├── FINAL_ENGINEERING_AUDIT.md # Comprehensive 9-Phase Engineering Audit
-│   ├── data_dictionary.md      # Full table & column dictionary
-│   ├── design_decisions.md     # Architectural tradeoffs & decisions
-│   ├── deployment.md           # Local & Cloud deployment guide
-│   └── career/                 # Recruiter & Interview Package
-│       ├── RESUME_BULLETS.md   # ATS-friendly resume points
-│       ├── PROJECT_PITCH.md    # Elevator pitch & technical walkthroughs
-│       ├── INTERVIEW_GUIDE.md  # 25 Detailed Technical Interview Q&As
-│       └── linkedin_summary.md # LinkedIn project description
-│
-└── .github/
-    └── workflows/
-        └── ci.yml              # GitHub Actions CI/CD Pipeline
+├── .env.example                          # Environment template with safe defaults
+├── .gitignore                            # Comprehensive ignore rules
+├── pyproject.toml                        # Project metadata & Python dependencies
+├── README.md                             # Repository documentation
+├── dashboard/                            # Presentation Tier (Streamlit Web App)
+│   ├── app.py                            # Main application entry point & router
+│   ├── ui_styles.py                      # SaaS design system tokens & CSS
+│   ├── landing.py                        # Public landing page & demo launcher
+│   ├── auth_views.py                     # Dedicated login & sign-up screens
+│   └── pages_saas/                       # Modular SaaS feature views
+│       ├── home_view.py                  # Personalized user home
+│       ├── upload_view.py                # 4-step guided spreadsheet uploader
+│       ├── my_data_view.py               # Dataset library management
+│       ├── chart_builder_view.py         # No-code chart builder
+│       ├── dashboard_builder_view.py     # Interactive dashboard builder
+│       ├── insights_view.py              # Automated data insights
+│       ├── activity_view.py              # Human activity & history feed
+│       └── settings_help_view.py         # Settings & Help Center
+├── saas/                                 # Multi-Tenant Backend Engine
+│   ├── auth.py                           # PBKDF2 hashing & JWT tokens
+│   ├── db.py                             # SQLite metadata DB & migrations
+│   ├── workspace.py                      # Workspace authorization & tenant isolation
+│   ├── ingest.py                         # CSV/Excel parsing & Parquet converter
+│   ├── analytics.py                      # Dynamic DuckDB vectorized queries
+│   ├── worker.py                         # Asynchronous background job worker
+│   ├── sample_data.py                    # Synthetic retail sample generator
+│   └── api/                              # FastAPI REST endpoints
+├── ingestion/                            # Pipeline Data Ingestion Engine
+│   ├── extract.py                        # Raw extractors & retry logic
+│   ├── validate.py                       # Schema validator & quarantine
+│   ├── incremental.py                    # CDC watermark tracking
+│   └── load.py                           # Parquet lake writer & DuckDB loader
+├── transformations/                      # dbt Core Dimensional Modeling
+│   ├── dbt_project.yml                   # dbt project configuration
+│   └── models/                           # 21 Staging, Intermediate & Marts models
+├── orchestration/                        # Pipeline Orchestration
+│   ├── runner.py                         # Standalone pipeline runner
+│   └── airflow_dag.py                    # Apache Airflow DAG definition
+├── tests/                                # Automated Test Suites
+│   ├── unit/                             # Unit tests
+│   ├── integration/                      # Pipeline integration tests
+│   └── saas/                             # SaaS platform & isolation tests
+└── docs/                                 # Project & Architecture Documentation
+    ├── architecture.md                   # Full system architecture guide
+    ├── COMMERCEFLOW_3_PRODUCT_OVERVIEW.md# Product overview & user flows
+    ├── UI_UX_DESIGN.md                   # UI/UX design specification
+    ├── USER_GUIDE.md                     # Non-technical user guide
+    ├── SAAS_TEST_REPORT.md               # User acceptance & test report
+    ├── DEPLOYMENT_GUIDE.md               # Production deployment instructions
+    ├── PRODUCT_LAUNCH_CHECKLIST.md       # Pre-launch release checklist
+    └── screenshots/                      # Real application screenshots
 ```
 
 ---
 
-## 📖 Documentation Index
+## 12. Roadmap
 
-* 🏗️ [Architecture & Field-Level Lineage](docs/architecture.md)
-* ✅ [Data Quality & Reconciliation Audit](docs/DATA_QUALITY_AUDIT.md)
-* ⚡ [Performance & Benchmarking Report](docs/PERFORMANCE_REPORT.md)
-* 📋 [Final Engineering Audit Matrix](docs/FINAL_ENGINEERING_AUDIT.md)
-* 💼 [Technical Interview Guide (25 Q&As)](docs/career/INTERVIEW_GUIDE.md)
-* 📝 [Resume Bullets & Project Pitch](docs/career/RESUME_BULLETS.md)
+- [x] **CommerceFlow 1.0:** Production cloud data engineering pipeline (Olist 100k records, DuckDB, dbt, Airflow).
+- [x] **CommerceFlow 2.0:** Multi-tenant workspace engine, FastAPI API, Parquet storage, and background workers.
+- [x] **CommerceFlow 3.0:** Unified commercial SaaS redesign, landing page, dedicated auth, no-code chart builder, saved dashboards, automated insights, and activity feed.
+- [ ] **CommerceFlow 3.1:** PDF report export generator and scheduled email dashboard summaries.
+- [ ] **CommerceFlow 3.2:** Direct cloud warehouse connectors (Google BigQuery, PostgreSQL, Snowflake direct sync).
+- [ ] **CommerceFlow 3.3:** Real-time team collaboration and shared workspace invite links.
 
 ---
 
-## 📜 License
+## 13. Known Limitations
 
-Distributed under the MIT License. See [`LICENSE`](LICENSE) for details.
+- **File Upload Ceiling:** Default maximum spreadsheet upload size is configured to 50 MB to prevent client browser timeouts during single-threaded parsing. Large files should be split or loaded directly via Parquet.
+- **Single-Host Workers:** The default asynchronous task engine runs using an in-memory `ThreadPoolExecutor`. For clustered multi-node deployments, configure a Redis Celery queue.
+- **Embedded Database:** The default metadata store is SQLite in WAL mode, ideal for single-node deployments up to 50,000 active workspaces. For high-availability multi-region deployments, migrate SQLite to managed PostgreSQL.
+
+---
+
+## 14. License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+---
+
+## 15. Author & Contact
+
+**Rasika**  
+*Data Platform Engineer & Full-Stack Developer*  
+- **GitHub:** [@your-github-username](https://github.com/)  
+- **LinkedIn:** [linkedin.com/in/your-profile](https://www.linkedin.com/)  
+- **Portfolio:** [your-portfolio-website.com](https://your-portfolio-website.com/)

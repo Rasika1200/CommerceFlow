@@ -1,152 +1,169 @@
-# CommerceFlow System Architecture & Data Lineage Guide
+# CommerceFlow System Architecture & Technical Specifications
 
-## 1. System Architecture Diagram
+> **"Your data. Beautifully understood."**  
+> *CommerceFlow 3.0: Unified Self-Service Analytics SaaS & Production Data Engineering Platform.*
+
+---
+
+## 1. High-Level System Architecture
+
+CommerceFlow integrates two complementary architectural layers:
+1. **Self-Service Commercial SaaS Layer:** A multi-tenant analytics platform where users upload CSV/Excel spreadsheets, inspect automated data health scores, generate dynamic Plotly visualizations without SQL, assemble persistent dashboards, and view deterministic statistical insights.
+2. **Cloud Data Engineering Engine:** An enterprise-grade pipeline foundation featuring automated schema validation, quarantine isolation, partitioned Parquet lake landing, dbt dimensional modeling (facts/dims/SCD Type 2), and vectorized DuckDB/Snowflake OLAP execution.
 
 ```mermaid
 flowchart TD
-    subgraph DATA_SOURCES["Data Sources"]
-        O1["olist_orders_dataset.csv"]
-        O2["olist_order_items_dataset.csv"]
-        O3["olist_customers_dataset.csv"]
-        O4["olist_products_dataset.csv"]
-        O5["olist_payments_dataset.csv"]
-        O6["olist_reviews_dataset.csv"]
-        O7["olist_sellers_dataset.csv"]
-        O8["product_category_name_translation.csv"]
+    subgraph CLIENT_TIER["Client & Presentation Tier"]
+        LP["Public Landing Page & Demo Mode"]
+        AUTH["Dedicated Auth (Login / Sign Up)"]
+        HOME["Personalized User Home"]
+        UP["4-Step Guided Dataset Uploader"]
+        DATA["My Data Library Management"]
+        CB["No-Code Chart Builder & Recommender"]
+        DASH["Saved Dashboard Builder"]
+        INS["Automated Insights & Ask Your Data"]
+        ACT["Human-Friendly Activity Feed"]
     end
 
-    subgraph INGESTION["Python Ingestion Engine"]
-        EXT["Extract (extract.py)"]
-        VAL["Validate & Profile (validate.py)"]
-        INC["Watermark Manager (incremental.py)"]
-        QUAR["Data Quarantine (data/quarantine)"]
+    subgraph SAAS_BACKEND["SaaS Application & Multi-Tenant Core"]
+        AUTH_SVC["Auth Service (PBKDF2 / JWT)"]
+        WS_MGR["Workspace Manager (Tenant Isolation)"]
+        INGEST_ENG["Generalized Ingestion Engine"]
+        VAL_ENG["Data Quality & Profiling Engine"]
+        BG_WORKER["Background Task Manager (ThreadPool)"]
+        ANALYTICS_ENG["Vectorized Analytics Engine (DuckDB)"]
+        API_ROUTER["FastAPI Endpoints (Optional REST API)"]
     end
 
-    subgraph DATA_LAKE["AWS S3 Data Lake / Local Parquet Lake"]
-        RAW_LAKE["raw/{table}/{year}/{month}/{day}/{table}.parquet"]
-        MANIFESTS["data/processed/manifests/manifest.json"]
+    subgraph STORAGE_TIER["Storage & Data Persistence Tier"]
+        SQLITE_DB[("SQLite Metadata DB (saas_metadata.db)\nUsers, Workspaces, Datasets, Dashboards, Activities")]
+        PARQUET_LAKE[("Tenant Storage Partitions\ndata/saas_workspaces/{ws_id}/datasets/{id}.parquet")]
+        QUARANTINE_DIR[("Quarantine Storage\ndata/quarantine/ & data/saas_workspaces/{ws_id}/quarantine/")]
     end
 
-    subgraph WAREHOUSE["Cloud Data Warehouse (Snowflake / DuckDB)"]
-        RAW_SCHEMA["RAW Landing Schema"]
-        STG_SCHEMA["dbt STAGING (Views / Cleaned)"]
-        INT_SCHEMA["dbt INTERMEDIATE (Enriched Views)"]
-        MARTS_SCHEMA["dbt MARTS (Dimensional Facts & Dims)"]
+    subgraph DATA_ENG_TIER["Cloud Data Engineering Pipeline (Benchmark Engine)"]
+        RAW_EXT["Raw Extractors (CSV / REST feeds)"]
+        WATERMARK["CDC Watermark Manager"]
+        DBT_MODELS["dbt Core Models (Staging, Intermediate, Marts)"]
+        SNOWFLAKE_DW[("Snowflake / DuckDB Analytical Warehouse")]
+        AIRFLOW["Apache Airflow Orchestration DAGs"]
     end
 
-    subgraph MARTS["Business Marts Models"]
-        FO["fact_orders"]
-        FOI["fact_order_items"]
-        FP["fact_payments"]
-        FR["fact_reviews"]
-        DC["dim_customers (SCD Type 2)"]
-        DP["dim_products"]
-        DS["dim_sellers"]
-        DD["dim_date"]
-        AR["agg_daily_revenue"]
-        ACM["agg_customer_metrics"]
-    end
+    %% User Interactions
+    CLIENT_TIER --> AUTH_SVC
+    AUTH_SVC --> SQLITE_DB
+    CLIENT_TIER --> WS_MGR
+    WS_MGR --> SQLITE_DB
 
-    subgraph OBSERVABILITY["Data Quality & Observability"]
-        DBT_TESTS["dbt Core Assertion Tests"]
-        METRICS_DB["Pipeline Metrics History"]
-    end
+    UP --> INGEST_ENG
+    INGEST_ENG --> VAL_ENG
+    VAL_ENG -->|Corrupt Rows| QUARANTINE_DIR
+    VAL_ENG -->|Clean Datasets| PARQUET_LAKE
+    INGEST_ENG --> SQLITE_DB
+    INGEST_ENG --> BG_WORKER
 
-    subgraph DASHBOARD["Streamlit Analytics Dashboard"]
-        P1["1. Executive Overview"]
-        P2["2. Revenue Analytics"]
-        P3["3. Customer Analytics"]
-        P4["4. Product Analytics"]
-        P5["5. Pipeline Health & Telemetry"]
-    end
+    CB --> ANALYTICS_ENG
+    INS --> ANALYTICS_ENG
+    ANALYTICS_ENG --> PARQUET_LAKE
+    ANALYTICS_ENG --> SQLITE_DB
 
-    DATA_SOURCES --> EXT
-    EXT --> VAL
-    VAL -->|Valid Records| INC
-    VAL -->|Bad Records| QUAR
-    INC --> RAW_LAKE
-    INC --> MANIFESTS
-    INC --> RAW_SCHEMA
+    DASH --> SQLITE_DB
+    ACT --> SQLITE_DB
 
-    RAW_SCHEMA --> STG_SCHEMA
-    STG_SCHEMA --> INT_SCHEMA
-    INT_SCHEMA --> MARTS_SCHEMA
-    MARTS_SCHEMA --> MARTS
-
-    MARTS --> DBT_TESTS
-    DBT_TESTS --> METRICS_DB
-    MARTS --> DASHBOARD
-    METRICS_DB --> P5
+    %% Pipeline Flow
+    RAW_EXT --> WATERMARK
+    WATERMARK --> PARQUET_LAKE
+    PARQUET_LAKE --> DBT_MODELS
+    DBT_MODELS --> SNOWFLAKE_DW
+    AIRFLOW -.-> RAW_EXT
+    AIRFLOW -.-> DBT_MODELS
 ```
 
 ---
 
-## 2. Interactive Data Lineage Diagram (Field-Level Lineage)
+## 2. Component Specifications
 
-The diagram below traces how raw source fields flow through staging clean views, intermediate join CTEs, dimensional fact models, and into final Streamlit KPIs:
+### 2.1 Presentation Tier (Frontend)
+- **Framework:** Streamlit (`dashboard/app.py`), wrapped in a custom commercial SaaS CSS design system (`dashboard/ui_styles.py`).
+- **Design Tokens:**
+  - Primary Accent: Indigo (`#4F46E5`, `#4338CA`)
+  - Secondary Accent: Soft Purple (`#8B5CF6`)
+  - Background: Crisp Slate (`#F8FAFC`) with full Dark Mode support (`#0B0F19`).
+  - Cards: White (`#FFFFFF`) with subtle borders (`#E2E8F0`) and smooth drop shadows.
+  - Typography: Google Inter font with high-contrast text hierarchy.
+- **Pages & Views:**
+  - [dashboard/landing.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/landing.py): Public hero section, application mockup preview, 3-step workflow, 8 feature cards, benefits, CTA, and draft legal footers.
+  - [dashboard/auth_views.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/auth_views.py): Dedicated login and sign-up card views.
+  - [dashboard/pages_saas/home_view.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/pages_saas/home_view.py): Personalized home dashboard with 4 summary metric scorecards and zero-state onboarding.
+  - [dashboard/pages_saas/upload_view.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/pages_saas/upload_view.py): Guided 4-step dataset uploader with visual quality scorecards.
+  - [dashboard/pages_saas/my_data_view.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/pages_saas/my_data_view.py): Searchable, sortable dataset repository with preview, download, and deletion.
+  - [dashboard/pages_saas/chart_builder_view.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/pages_saas/chart_builder_view.py): No-code visualization engine with smart chart recommendations.
+  - [dashboard/pages_saas/dashboard_builder_view.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/pages_saas/dashboard_builder_view.py): Multi-KPI scorecard assembly and persistent dashboard layout grid.
+  - [dashboard/pages_saas/insights_view.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/pages_saas/insights_view.py): Deterministic mathematical observations and *"Ask Your Data"* instant query answers.
+  - [dashboard/pages_saas/activity_view.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/pages_saas/activity_view.py): Plain-English audit history with status badges.
+  - [dashboard/pages_saas/settings_help_view.py](file:///Users/rasika/Documents/GitHub/CommerceFlow/dashboard/pages_saas/settings_help_view.py): Workspace preferences, appearance theme switcher, and Help Center.
 
-```mermaid
-flowchart LR
-    subgraph RAW_FIELDS["Raw Sources"]
-        R_OID["order_id"]
-        R_PRICE["price"]
-        R_FREIGHT["freight_value"]
-        R_PAY["payment_value"]
-        R_STATE["customer_state"]
-    end
+---
 
-    subgraph STG_MODELS["dbt Staging Views"]
-        S_ORD["stg_orders"]
-        S_ITEM["stg_order_items"]
-        S_PAY["stg_payments"]
-        S_CUST["stg_customers"]
-    end
+### 2.2 Backend Application Tier
+- **Authentication & Security (`saas/auth.py`):**
+  - Password Hashing: PBKDF2-HMAC-SHA256 with 100,000 rounds and random 16-byte salt per user.
+  - JWT Tokens: Signed HS256 JWT access tokens with zero-dependency native standard library fallback (`hmac`, `hashlib`, `base64`).
+- **Multi-Tenant Workspace Isolation (`saas/workspace.py`):**
+  - Workspace scoping: Every dataset, job, dashboard, and activity log is strictly scoped to `workspace_id`.
+  - Membership authorization checks enforce that User A cannot read, query, edit, or delete User B's assets.
+- **Metadata Management (`saas/db.py`):**
+  - SQLite database in WAL (Write-Ahead Logging) mode with dictionary row factories.
+  - Schemas: `users`, `workspaces`, `workspace_members`, `datasets`, `jobs`, `dashboards`, `activities`.
+- **Generalized Ingestion & Profiling Engine (`saas/ingest.py`):**
+  - Handles CSV, XLSX, and XLS uploads up to 50 MB.
+  - Automatic schema inference (numeric, dates, categories).
+  - Calculates missing value percentages, duplicate row counts, and 0–100 Quality Health Scores.
+  - Converts tabular files to ZSTD-compressed Apache Parquet format.
+- **Asynchronous Background Processing (`saas/worker.py`):**
+  - Multi-threaded job execution using Python `ThreadPoolExecutor` (Redis task queue ready).
+  - Handles non-blocking analytical indexing and background transformations.
+- **Vectorized OLAP Analytics (`saas/analytics.py`):**
+  - Vectorized analytical execution in DuckDB read-only mode directly against tenant Parquet files.
+  - Supports dynamic aggregation (`SUM`, `AVG`, `COUNT`, `MIN`, `MAX`), date grouping (`Day`, `Week`, `Month`, `Quarter`, `Year`), filtering, and category sorting.
 
-    subgraph INT_MODELS["dbt Intermediate Views"]
-        INT_ORD["int_order_details (Aggregates Items & Payments Separately)"]
-        INT_CUST["int_customer_metrics"]
-    end
+---
 
-    subgraph MARTS_MODELS["dbt Marts Fact & Dim Models"]
-        F_ORDERS["fact_orders (Gross Revenue & Delivery Metrics)"]
-        D_CUST["dim_customers (LTV & SCD Type 2)"]
-        A_REV["agg_daily_revenue"]
-    end
+### 2.3 Storage Tier & Partitioning Strategy
 
-    subgraph DASHBOARD_KPIS["Streamlit Dashboard KPIs"]
-        K_REV["Gross Revenue ($1,185,500.12)"]
-        K_AOV["Average Order Value ($237.10)"]
-        K_LTV["Customer Lifetime Value ($474.20)"]
-        K_RET["Repeat Purchase Rate (33.3%)"]
-    end
-
-    R_OID --> S_ORD
-    R_PRICE & R_FREIGHT --> S_ITEM
-    R_PAY --> S_PAY
-    R_STATE --> S_CUST
-
-    S_ORD & S_ITEM & S_PAY --> INT_ORD
-    S_CUST & S_ORD --> INT_CUST
-
-    INT_ORD --> F_ORDERS
-    INT_CUST --> D_CUST
-    F_ORDERS --> A_REV
-
-    F_ORDERS --> K_REV
-    F_ORDERS --> K_AOV
-    D_CUST --> K_LTV
-    D_CUST --> K_RET
+```text
+data/
+├── saas_metadata.db                      # SQLite metadata (Auth, Workspaces, Dashboards)
+├── saas_workspaces/                      # Multi-tenant physical data directory
+│   └── {workspace_id}/                   # Tenant-isolated storage sandbox
+│       ├── datasets/                     # Tenant Parquet datasets
+│       │   └── {dataset_id}.parquet
+│       └── quarantine/                   # Corrupt or malformed records
+├── raw/                                  # Benchmark baseline CSV datasets (.gitkeep)
+├── processed/                            # Partitioned Parquet data lake (.gitkeep)
+│   └── s3_lake/raw/{table}/{YYYY}/{MM}/{DD}/{table}.parquet
+└── quarantine/                           # Benchmark pipeline quarantine (.gitkeep)
 ```
 
 ---
 
-## 3. Reliability & Failure Recovery Demo
+## 3. Security Architecture & Threat Mitigations
 
-CommerceFlow includes a controlled failure demonstration script [`tests/integration/demo_failure_recovery.py`](file:///Users/rasika/Documents/GitHub/CommerceFlow/tests/integration/demo_failure_recovery.py):
+| Threat Category | Mitigation Architecture in CommerceFlow |
+| :--- | :--- |
+| **Credential Compromise** | Salted PBKDF2-HMAC-SHA256 password hashing. Passwords are never stored in plaintext. |
+| **Cross-Tenant Data Leakage** | Database workspace scoping (`WHERE workspace_id = ?`) and physical directory segregation. |
+| **SQL Injection** | Parameterized SQL execution in SQLite; sanitized table/column identifier quoting (`"{col}"`) in DuckDB. |
+| **Denial of Service (Large Uploads)** | Enforced 50 MB file size limit and file extension validation whitelist (`.csv`, `.xlsx`, `.xls`). |
+| **Corrupt Data Warehouse Contamination** | Automated schema validation and quarantine isolation before storage. |
+| **Data Privacy & Compliance** | Read-only analytics executed locally in tenant memory. Zero third-party telemetry or external AI sharing. |
+| **Permanent Deletion** | Dataset deletion immediately removes both SQLite metadata records and physical Parquet files from disk. |
 
-```bash
-PYTHONPATH=. python tests/integration/demo_failure_recovery.py
-```
+---
 
-* **Injected Anomalies:** Null primary key, delivery timestamp preceding purchase timestamp.
-* **Result:** `DataValidator` quarantines 100% of invalid records into [`data/quarantine/`](file:///Users/rasika/Documents/GitHub/CommerceFlow/data/quarantine/), maintaining zero corrupt rows in warehouse landing tables.
+## 4. Benchmark Performance & Data Lineage
+
+For detailed benchmark metrics and dbt dimensional lineage documentation, refer to:
+- [Performance Report](file:///Users/rasika/Documents/GitHub/CommerceFlow/docs/PERFORMANCE_REPORT.md)
+- [Data Quality Audit](file:///Users/rasika/Documents/GitHub/CommerceFlow/docs/DATA_QUALITY_AUDIT.md)
+- [SaaS Architecture Specification](file:///Users/rasika/Documents/GitHub/CommerceFlow/docs/SAAS_ARCHITECTURE.md)
