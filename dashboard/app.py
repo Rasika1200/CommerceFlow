@@ -2,8 +2,20 @@
 CommerceFlow 2.0: Multi-Tenant SaaS & Data Engineering Platform.
 """
 
+import sys
+import os
+
+# Ensure repository root is on sys.path so 'dashboard' and 'saas' packages can be imported
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
 import streamlit as st
-from dashboard.saas_app import render_saas_portal
+
+try:
+    from dashboard.saas_app import render_saas_portal
+except ImportError:
+    from saas_app import render_saas_portal
 
 st.set_page_config(
     page_title="CommerceFlow 2.0 | Data Platform & SaaS Portal",
