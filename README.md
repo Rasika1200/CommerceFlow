@@ -142,7 +142,7 @@ For detailed specifications, see [docs/architecture.md](docs/architecture.md).
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/CommerceFlow.git
+git clone https://github.com/Rasika1200/CommerceFlow.git
 cd CommerceFlow
 
 # 2. Create and activate a Python virtual environment
@@ -305,6 +305,5 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Rasika**  
 *Data Platform Engineer & Full-Stack Developer*  
-- **GitHub:** [@your-github-username](https://github.com/)  
-- **LinkedIn:** [linkedin.com/in/your-profile](https://www.linkedin.com/)  
-- **Portfolio:** [your-portfolio-website.com](https://your-portfolio-website.com/)
+- **GitHub:** [@Rasika1200](https://github.com/Rasika1200)  
+- **Repository:** [github.com/Rasika1200/CommerceFlow](https://github.com/Rasika1200/CommerceFlow)
