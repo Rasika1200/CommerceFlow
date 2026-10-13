@@ -21,6 +21,8 @@ data/raw/*
 !data/raw/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+data/saas_workspaces/
+data/test_quarantine/
 *.duckdb
 *.db
 *.sqlite

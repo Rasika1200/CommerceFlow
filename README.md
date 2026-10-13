@@ -1,14 +1,42 @@
-# CommerceFlow: Production-Grade Cloud Data Engineering & Analytics Platform
+# CommerceFlow 3.0: Commercial Self-Service Data Analytics SaaS
+
+> **"Your data. Beautifully understood."**  
+> *Upload your spreadsheets, discover meaningful insights, and create beautiful dashboards without writing code.*
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
+[![DuckDB](https://img.shields.io/badge/DuckDB-Vectorized%20OLAP-yellow.svg)](https://duckdb.org/)
 [![dbt Core](https://img.shields.io/badge/dbt--core-1.8%2B-orange.svg)](https://www.getdbt.com/)
-[![Snowflake](https://img.shields.io/badge/Snowflake-Data%20Warehouse-00a1e9.svg)](https://www.snowflake.com/)
-[![DuckDB](https://img.shields.io/badge/DuckDB-In--Process%20DW-yellow.svg)](https://duckdb.org/)
-[![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-Orchestration-017CEE.svg)](https://airflow.apache.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B.svg)](https://streamlit.io/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-SaaS%20Portal-FF4B4B.svg)](https://streamlit.io/)
+[![Multi-Tenant](https://img.shields.io/badge/Multi--Tenant-Isolated%20Workspaces-indigo.svg)](docs/COMMERCEFLOW_3_PRODUCT_OVERVIEW.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**CommerceFlow** is an end-to-end cloud data engineering platform built on Python, AWS S3, Snowflake, DuckDB, dbt Core, Apache Airflow, Docker, and Streamlit. It ingests raw feeds from the 100k-record Olist Brazilian E-Commerce dataset, enforces automated schema validation, lands partitioned Parquet files into a cloud data lake, executes 21 dbt SQL models with SCD Type 2 history tracking, enforces 15+ automated data quality gates, and serves business intelligence through an interactive 5-page dashboard.
+**CommerceFlow 3.0** is a commercial-grade, multi-tenant self-service data engineering and visual analytics SaaS platform. Designed for small business owners, operators, entrepreneurs, and analysts, CommerceFlow replaces fragile spreadsheets and complex developer dashboards with a unified, no-code workflow.
+
+---
+
+## ⚡ Core SaaS Features at a Glance
+
+- **Public Landing Page & Instant Demo:** Modern high-conversion landing page with a zero-barrier interactive Demo Mode exploring preloaded retail datasets without registration.
+- **Dedicated Authentication:** Secure login and registration with salted PBKDF2-HMAC-SHA256 password hashing and JWT token handling.
+- **Personalized Home:** High-level executive scorecards (My Datasets, My Dashboards, Recent Activity, Storage Used) with quick actions and zero-state onboarding.
+- **4-Step Guided Spreadsheet Uploader:** Seamless drag-and-drop CSV and Excel (.xlsx, .xls) uploads with automated schema inference and visual 0–100 Data Quality Health Check.
+- **My Data Library:** Searchable, sortable dataset repository with preview, renaming, CSV export, and confirmed deletion.
+- **No-Code Chart Builder:** Friendly exploration controls (*Compare By*, *Measure*, *Calculation*) with smart chart recommendations (Bar, Line, Area, Donut, Scatter, Table) and date grouping.
+- **Interactive Dashboards:** Compose KPI summary cards and dynamic charts into saved, reusable visual dashboards.
+- **Automated Insights:** Verified mathematical findings detailing volume distributions, leading category drivers, and benchmark averages without external AI data leaks.
+- **Activity Feed:** Plain-English audit history tracking uploads and quality verifications.
+- **Multi-Tenant Security:** Strict database workspace scoping and physical Parquet partition isolation.
+
+---
+
+## 📚 Product & Engineering Documentation
+
+- [Product Overview & Architecture](docs/COMMERCEFLOW_3_PRODUCT_OVERVIEW.md)
+- [UI/UX Design System Specification](docs/UI_UX_DESIGN.md)
+- [User Guide & Walkthrough](docs/USER_GUIDE.md)
+- [SaaS Test & User Acceptance Report](docs/SAAS_TEST_REPORT.md)
+- [Production Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
+- [Product Launch Checklist](docs/PRODUCT_LAUNCH_CHECKLIST.md)
 
 ---
 
