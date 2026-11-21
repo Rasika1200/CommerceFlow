@@ -2,16 +2,15 @@
 Unit tests for CommerceFlow Data Ingestion Engine.
 """
 
-import os
-import pytest
 import pandas as pd
-from ingestion.extract import DataExtractor
-from ingestion.validate import DataValidator
-from ingestion.load import DataLoader
-from ingestion.incremental import WatermarkManager, generate_idempotency_key
 
-def test_data_validator_valid_dataset():
-    validator = DataValidator(quarantine_dir="./data/test_quarantine")
+from ingestion.incremental import generate_idempotency_key
+from ingestion.load import DataLoader
+from ingestion.validate import DataValidator
+
+
+def test_data_validator_valid_dataset(tmp_path):
+    validator = DataValidator(quarantine_dir=str(tmp_path))
     df = pd.DataFrame([
         {"customer_id": "c1", "customer_unique_id": "u1", "customer_zip_code_prefix": 12345, "customer_city": "sao paulo", "customer_state": "SP"},
         {"customer_id": "c2", "customer_unique_id": "u2", "customer_zip_code_prefix": 54321, "customer_city": "rio", "customer_state": "RJ"}
@@ -21,8 +20,8 @@ def test_data_validator_valid_dataset():
     assert len(quarentined_df) == 0
     assert metrics["records_rejected"] == 0
 
-def test_data_validator_quarantine_duplicates():
-    validator = DataValidator(quarantine_dir="./data/test_quarantine")
+def test_data_validator_quarantine_duplicates(tmp_path):
+    validator = DataValidator(quarantine_dir=str(tmp_path))
     df = pd.DataFrame([
         {"customer_id": "c1", "customer_unique_id": "u1", "customer_zip_code_prefix": 12345, "customer_city": "sao paulo", "customer_state": "SP"},
         {"customer_id": "c1", "customer_unique_id": "u1", "customer_zip_code_prefix": 12345, "customer_city": "sao paulo", "customer_state": "SP"}
@@ -47,3 +46,58 @@ def test_data_extraction_and_loading(tmp_path):
     ])
     result = loader.load_to_duckdb_raw(df, "olist_sellers_dataset")
     assert result["records_loaded"] == 1
+
+
+def test_validator_quarantines_null_pk_and_impossible_delivery(tmp_path):
+    validator = DataValidator(quarantine_dir=str(tmp_path))
+    df = pd.DataFrame([
+        {"order_id": None, "customer_id": "c1", "order_status": "delivered",
+         "order_purchase_timestamp": "2017-01-01 10:00:00"},
+        {"order_id": "o2", "customer_id": "c2", "order_status": "delivered",
+         "order_purchase_timestamp": "2017-06-01 10:00:00",
+         "order_delivered_customer_date": "2017-01-01 10:00:00"},
+        {"order_id": "o3", "customer_id": "c3", "order_status": "delivered",
+         "order_purchase_timestamp": "2017-01-01 10:00:00",
+         "order_delivered_customer_date": "2017-01-05 10:00:00"},
+    ])
+    valid_df, quarantined_df, metrics = validator.validate(df, "olist_orders_dataset")
+    assert list(valid_df["order_id"]) == ["o3"]
+    assert metrics["records_rejected"] == 2
+    reasons = " ".join(quarantined_df["quarantine_reason"])
+    assert "Null primary key" in reasons and "Delivery timestamp before purchase" in reasons
+
+
+def test_validator_rejects_negative_prices(tmp_path):
+    validator = DataValidator(quarantine_dir=str(tmp_path))
+    df = pd.DataFrame([
+        {"order_id": "o1", "order_item_id": 1, "product_id": "p1", "seller_id": "s1", "price": -5.0, "freight_value": 1.0},
+        {"order_id": "o1", "order_item_id": 2, "product_id": "p1", "seller_id": "s1", "price": 10.0, "freight_value": 1.0},
+    ])
+    valid_df, _, metrics = validator.validate(df, "olist_order_items_dataset")
+    assert len(valid_df) == 1 and metrics["records_rejected"] == 1
+
+
+def test_reviews_use_composite_key(tmp_path):
+    """Olist reuses review_id across orders; those rows are valid, true duplicates are not."""
+    validator = DataValidator(quarantine_dir=str(tmp_path))
+    df = pd.DataFrame([
+        {"review_id": "r1", "order_id": "o1", "review_score": 5},
+        {"review_id": "r1", "order_id": "o2", "review_score": 5},
+        {"review_id": "r1", "order_id": "o2", "review_score": 5},
+    ])
+    valid_df, _, metrics = validator.validate(df, "olist_order_reviews_dataset")
+    assert len(valid_df) == 2 and metrics["records_rejected"] == 1
+
+
+def test_missing_required_column_quarantines_whole_batch(tmp_path):
+    validator = DataValidator(quarantine_dir=str(tmp_path))
+    df = pd.DataFrame([{"seller_id": "s1", "seller_city": "sp"}])
+    valid_df, quarantined_df, _ = validator.validate(df, "olist_sellers_dataset")
+    assert valid_df.empty and len(quarantined_df) == 1
+
+
+def test_incremental_watermark_filters_old_rows(tmp_path):
+    from ingestion.incremental import filter_incremental_data
+    df = pd.DataFrame({"ts": ["2017-01-01 00:00:00", "2018-01-01 00:00:00"]})
+    out = filter_incremental_data(df, "ts", "2017-06-01 00:00:00")
+    assert len(out) == 1

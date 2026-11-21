@@ -3,12 +3,14 @@ Incremental Watermark and Idempotency Management Engine for CommerceFlow.
 Manages ingestion watermarks, change data capturing (CDC), and idempotency hashing.
 """
 
-import os
-import json
 import hashlib
-from typing import Dict, Any, Optional
+import json
+import os
+from datetime import UTC, datetime
+from typing import Any
+
 import pandas as pd
-from datetime import datetime, timezone
+
 from .logging_config import setup_logger
 
 logger = setup_logger("commerceflow.incremental")
@@ -21,7 +23,7 @@ class WatermarkManager:
         os.makedirs(os.path.dirname(self.watermark_file), exist_ok=True)
         self.watermarks = self._load_watermarks()
 
-    def _load_watermarks(self) -> Dict[str, Any]:
+    def _load_watermarks(self) -> dict[str, Any]:
         if os.path.exists(self.watermark_file):
             try:
                 with open(self.watermark_file, "r") as f:
@@ -31,7 +33,7 @@ class WatermarkManager:
                 return {}
         return {}
 
-    def get_watermark(self, table_name: str) -> Optional[str]:
+    def get_watermark(self, table_name: str) -> str | None:
         """Gets the high watermark (last processed timestamp string) for a table."""
         return self.watermarks.get(table_name, {}).get("high_watermark")
 
@@ -39,7 +41,7 @@ class WatermarkManager:
         """Updates and persists the high watermark for a table."""
         self.watermarks[table_name] = {
             "high_watermark": str(high_watermark),
-            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "updated_at": datetime.now(UTC).isoformat(),
             "last_record_count": record_count
         }
         with open(self.watermark_file, "w") as f:
@@ -54,7 +56,7 @@ def generate_idempotency_key(row: pd.Series, pk_cols: list) -> str:
 def filter_incremental_data(
     df: pd.DataFrame,
     timestamp_col: str,
-    last_watermark: Optional[str]
+    last_watermark: str | None
 ) -> pd.DataFrame:
     """Filters dataframe to return only records newer than last_watermark."""
     if df.empty or not last_watermark or timestamp_col not in df.columns:

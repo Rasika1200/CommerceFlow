@@ -1,7 +1,0 @@
-Metric,Value
-Full Refresh Duration (s),5.689
-Full Refresh Throughput (rec/s),3783.62
-Incremental Duration (s),5.117
-Incremental Speedup Factor,1.11
-Idempotency Passed,True
-Duplicate Records Created,0

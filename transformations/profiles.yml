@@ -1,19 +1,19 @@
 commerceflow:
-  target: dev
+  target: "{{ env_var('DBT_TARGET', 'dev') }}"
   outputs:
+    # Local development and CI: embedded DuckDB warehouse
     dev:
       type: duckdb
       path: "{{ env_var('DUCKDB_PATH', './data/commerceflow.duckdb') }}"
       threads: 4
 
-    snowflake:
-      type: snowflake
-      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'xy12345.us-east-1') }}"
-      user: "{{ env_var('SNOWFLAKE_USER', 'COMMERCEFLOW_USER') }}"
-      password: "{{ env_var('SNOWFLAKE_PASSWORD', 'SecurePassword123!') }}"
-      role: "{{ env_var('SNOWFLAKE_ROLE', 'COMMERCEFLOW_ROLE') }}"
-      database: "{{ env_var('SNOWFLAKE_DATABASE', 'COMMERCEFLOW_DB') }}"
-      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMMERCEFLOW_WH') }}"
-      schema: MARTS
+    # Optional cloud target: Google BigQuery (free sandbox works).
+    # Authenticate with `gcloud auth application-default login`, then:
+    #   DBT_TARGET=bigquery GCP_PROJECT=<your-project> dbt build
+    bigquery:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT', 'set-gcp-project') }}"
+      dataset: "{{ env_var('BQ_DATASET', 'commerceflow') }}"
+      location: "{{ env_var('BQ_LOCATION', 'US') }}"
       threads: 4
-      client_session_keep_alive: False

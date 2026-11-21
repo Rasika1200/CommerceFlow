@@ -6,7 +6,7 @@ orders AS (
 )
 
 SELECT
-    {{ generate_surrogate_key(['r.review_id']) }} as review_key,
+    {{ generate_surrogate_key(['r.review_id', 'r.order_id']) }} as review_key,
     r.review_id,
     r.order_id,
     cast(strftime(o.order_purchase_at, '%Y%m%d') as integer) as order_date_key,

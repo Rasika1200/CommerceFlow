@@ -3,19 +3,19 @@ Structured Logging Configuration for CommerceFlow.
 Provides JSON-formatted logs with execution context, run IDs, and metrics.
 """
 
-import os
-import sys
 import json
 import logging
+import os
+import sys
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 _CURRENT_RUN_ID = None
 
 def get_run_id() -> str:
     global _CURRENT_RUN_ID
     if _CURRENT_RUN_ID is None:
-        _CURRENT_RUN_ID = f"run_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+        _CURRENT_RUN_ID = f"run_{datetime.now(UTC).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
     return _CURRENT_RUN_ID
 
 def set_run_id(run_id: str):
@@ -26,7 +26,7 @@ class JSONFormatter(logging.Formatter):
     """Formats log records as structured JSON lines."""
     def format(self, record: logging.LogRecord) -> str:
         log_obj = {
-            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "timestamp": datetime.now(UTC).isoformat(),
             "run_id": get_run_id(),
             "level": record.levelname,
             "module": record.module,

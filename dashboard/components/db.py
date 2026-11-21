@@ -4,6 +4,7 @@ Connects directly to the transformed analytical warehouse models in DuckDB.
 """
 
 import os
+
 import duckdb
 import pandas as pd
 import streamlit as st

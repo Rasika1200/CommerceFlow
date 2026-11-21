@@ -2,6 +2,6 @@
 CommerceFlow Ingestion Package
 """
 
-from .logging_config import setup_logger, get_run_id
+from .logging_config import get_run_id, setup_logger
 
-__all__ = ["setup_logger", "get_run_id"]
+__all__ = ["get_run_id", "setup_logger"]

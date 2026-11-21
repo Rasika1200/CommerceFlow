@@ -1,19 +1,18 @@
 FROM python:3.11-slim
 
 WORKDIR /app
+ENV PYTHONPATH=/app DBT_SEND_ANONYMOUS_USAGE_STATS=False
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    git \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY pyproject.toml .
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir .
+COPY pyproject.toml README.md ./
+COPY ingestion ingestion
+COPY orchestration orchestration
+COPY dashboard dashboard
+RUN pip install --no-cache-dir .
 
 COPY . .
 
-EXPOSE 8501
+# Build the warehouse at image build time so the dashboard starts ready
+RUN python scripts/download_olist.py && python orchestration/runner.py
 
+EXPOSE 8501
 CMD ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]

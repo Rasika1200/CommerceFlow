@@ -3,10 +3,10 @@ End-to-End Integration Tests for CommerceFlow Data Platform.
 Verifies raw ingestion, warehouse loading, dbt transformations, and marts table validity.
 """
 
-import os
-import pytest
 import duckdb
+
 from orchestration.runner import PipelineOrchestrator
+
 
 def test_full_pipeline_execution():
     orchestrator = PipelineOrchestrator()
