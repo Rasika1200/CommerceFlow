@@ -6,12 +6,14 @@ batch processing, and incremental watermark filtering.
 
 import os
 import time
-from typing import Dict, Any, List, Optional, Generator
+from typing import Any
+
 import pandas as pd
 import requests
-from .logging_config import setup_logger, get_run_id
-from .validate import DataValidator, TABLE_SCHEMAS
+
 from .incremental import WatermarkManager, filter_incremental_data
+from .logging_config import get_run_id, setup_logger
+from .validate import TABLE_SCHEMAS, DataValidator
 
 logger = setup_logger("commerceflow.extract")
 
@@ -36,7 +38,7 @@ class DataExtractor:
         self,
         table_name: str,
         is_incremental: bool = False
-    ) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    ) -> tuple[pd.DataFrame, dict[str, Any]]:
         """
         Extracts a single table from CSV file in raw_dir, validates it, and applies incremental filtering.
         Returns: (validated_df, extraction_metadata)
@@ -114,7 +116,7 @@ class DataExtractor:
         logger.info(f"Extracted '{clean_table_name}'", extra={"metrics": metadata})
         return valid_df, metadata
 
-    def extract_api_endpoint(self, url: str, params: Optional[Dict[str, Any]] = None) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    def extract_api_endpoint(self, url: str, params: dict[str, Any] | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         """Simulates REST API extraction with retry logic and error handling."""
         start_time = time.time()
         metadata = {

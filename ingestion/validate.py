@@ -5,12 +5,12 @@ referential integrity checks, and quarantine routing for bad records.
 """
 
 import os
-import json
-from typing import Dict, Any, List, Tuple, Optional
+from datetime import UTC, datetime
+from typing import Any
+
 import pandas as pd
-import numpy as np
-from datetime import datetime, timezone
-from .logging_config import setup_logger, get_run_id
+
+from .logging_config import get_run_id, setup_logger
 
 logger = setup_logger("commerceflow.validate")
 
@@ -41,7 +41,8 @@ TABLE_SCHEMAS = {
     },
     "olist_order_reviews_dataset": {
         "required_columns": ["review_id", "order_id", "review_score"],
-        "primary_key": "review_id",
+        # Olist reuses review_id across orders (827 cases), so the grain is review x order
+        "primary_key": ["review_id", "order_id"],
         "numeric_cols": ["review_score"]
     },
     "olist_sellers_dataset": {
@@ -61,7 +62,7 @@ class DataValidator:
         self.quarantine_dir = quarantine_dir
         os.makedirs(self.quarantine_dir, exist_ok=True)
 
-    def profile_dataframe(self, df: pd.DataFrame, table_name: str) -> Dict[str, Any]:
+    def profile_dataframe(self, df: pd.DataFrame, table_name: str) -> dict[str, Any]:
         """Calculates statistical summary and null/duplicate metrics."""
         total_rows = len(df)
         if total_rows == 0:
@@ -89,7 +90,7 @@ class DataValidator:
             "duplicate_percentage": round((dup_rows / total_rows) * 100, 2)
         }
 
-    def validate(self, df: pd.DataFrame, table_name: str) -> Tuple[pd.DataFrame, pd.DataFrame, Dict[str, Any]]:
+    def validate(self, df: pd.DataFrame, table_name: str) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
         """
         Validates a dataset according to schema requirements.
         Returns: (valid_df, quarantined_df, metrics_dict)
@@ -167,7 +168,7 @@ class DataValidator:
 
         if not quarantined_df.empty:
             quarantined_df["quarantine_reason"] = rejection_reasons[~valid_mask]
-            quarantined_df["quarantine_timestamp"] = datetime.now(timezone.utc).isoformat()
+            quarantined_df["quarantine_timestamp"] = datetime.now(UTC).isoformat()
             quarantined_df["run_id"] = get_run_id()
             self._quarantine(quarantined_df, table_name, "data_rule_violations")
             metrics["failed_checks"].append(f"{len(quarantined_df)} records quarantined due to rule violations")
@@ -186,7 +187,7 @@ class DataValidator:
 
     def _quarantine(self, df: pd.DataFrame, table_name: str, reason: str):
         """Saves bad records to quarantine directory for auditing."""
-        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
         filename = f"{table_name}_quarantine_{reason}_{timestamp}.csv"
         path = os.path.join(self.quarantine_dir, filename)
         df.to_csv(path, index=False)

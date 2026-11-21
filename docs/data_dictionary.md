@@ -1,65 +1,37 @@
-# CommerceFlow Data Dictionary
+# Data dictionary
 
-## 1. Raw Layer (`RAW`)
+Source: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (CC BY-NC-SA 4.0), Sep 2016 to Oct 2018.
 
-| Table Name | Description | Primary Key | Foreign Keys |
-| :--- | :--- | :--- | :--- |
-| `olist_orders_dataset` | Raw e-commerce orders | `order_id` | `customer_id` |
-| `olist_order_items_dataset` | Order line items with price/freight | (`order_id`, `order_item_id`) | `product_id`, `seller_id` |
-| `olist_customers_dataset` | Customer demography & geography | `customer_id` | N/A |
-| `olist_products_dataset` | Product catalog metadata | `product_id` | N/A |
-| `olist_order_payments_dataset` | Payment method transactions | (`order_id`, `payment_sequential`) | `order_id` |
-| `olist_order_reviews_dataset` | Customer review ratings & text | `review_id` | `order_id` |
-| `olist_sellers_dataset` | Seller locations | `seller_id` | N/A |
-| `product_category_name_translation` | Portuguese to English category map | `product_category_name` | N/A |
+## Raw layer (`raw` schema)
 
-## 2. Marts Layer (`MARTS`)
+| Table | Rows | Grain / key |
+| :--- | ---: | :--- |
+| `olist_orders_dataset` | 99,441 | `order_id` |
+| `olist_order_items_dataset` | 112,650 | (`order_id`, `order_item_id`) |
+| `olist_customers_dataset` | 99,441 | `customer_id` (one per order; person = `customer_unique_id`) |
+| `olist_products_dataset` | 32,951 | `product_id` |
+| `olist_order_payments_dataset` | 103,886 | (`order_id`, `payment_sequential`) |
+| `olist_order_reviews_dataset` | 100,000 | (`review_id`, `order_id`) |
+| `olist_sellers_dataset` | 3,095 | `seller_id` |
+| `product_category_name_translation` | 71 | `product_category_name` |
 
-### Fact Tables
+## Marts (`marts` schema)
 
-#### `fact_orders`
-* **Grain:** One row per order
-* **Columns:**
-  * `order_key` (VARCHAR, PK): Surrogate MD5 key
-  * `order_id` (VARCHAR): Business order ID
-  * `customer_id` (VARCHAR): Customer FK
-  * `customer_unique_id` (VARCHAR): Unique customer entity ID
-  * `order_date_key` (INTEGER): Date dimension FK (YYYYMMDD)
-  * `order_status` (VARCHAR): Status ('delivered', 'shipped', 'canceled')
-  * `gross_items_amount` (NUMERIC): Sum of item prices
-  * `gross_freight_amount` (NUMERIC): Sum of freight fees
-  * `total_payment_amount` (NUMERIC): Total payment amount
-  * `delivery_duration_days` (INTEGER): Days between purchase and delivery
-  * `is_on_time_delivery` (BOOLEAN): On-time delivery indicator
+| Model | Rows | Grain | Notable columns |
+| :--- | ---: | :--- | :--- |
+| `fact_orders` | 99,441 | order | status, lifecycle timestamps, `delivery_duration_days`, `delivery_delay_vs_estimated_days`, `is_on_time_delivery`, item/freight/payment totals, `avg_review_score` |
+| `fact_order_items` | 112,650 | order line | `item_price`, `freight_value`, `total_item_cost` |
+| `fact_payments` | 103,886 | payment record | `payment_type`, `payment_installments`, `payment_value` |
+| `fact_reviews` | 100,000 | review x order | `review_score`, comment text, `review_response_time_hours` |
+| `dim_customers` | 96,096 | person (`customer_unique_id`) | latest location, `total_orders_placed`, `total_lifetime_spend`, first/last order |
+| `dim_products` | 32,951 | product | English category, dimensions, `total_units_sold`, `total_revenue_generated` |
+| `dim_sellers` | 3,095 | seller | location, `total_items_sold`, `total_sales_volume` |
+| `dim_date` | 1,096 | calendar day (2016-2018) | year, quarter, month, weekday, `is_weekend` |
+| `agg_daily_revenue` | 634 | purchase date | orders, revenue, AOV, average delivery days |
+| `agg_customer_metrics` | 27 | customer state | customers, revenue, repeat-purchase rate |
 
-#### `fact_order_items`
-* **Grain:** One row per order item line
-* **Columns:**
-  * `order_item_key` (VARCHAR, PK): Surrogate key
-  * `order_id` (VARCHAR): Order FK
-  * `product_id` (VARCHAR): Product FK
-  * `seller_id` (VARCHAR): Seller FK
-  * `item_price` (NUMERIC): Unit item price
-  * `freight_value` (NUMERIC): Unit freight cost
+## Snapshot (`snapshots` schema)
 
-### Dimension Tables
-
-#### `dim_customers`
-* **Grain:** One row per customer ID
-* **Columns:**
-  * `customer_key` (VARCHAR, PK): Surrogate key
-  * `customer_id` (VARCHAR): Business customer ID
-  * `customer_unique_id` (VARCHAR): Customer entity ID
-  * `customer_city` (VARCHAR): Customer city
-  * `customer_state` (VARCHAR): Customer state code (e.g., SP, RJ)
-  * `total_lifetime_spend` (NUMERIC): Lifetime aggregate spend
-  * `is_current` (BOOLEAN): SCD Type 2 indicator
-
-#### `dim_products`
-* **Grain:** One row per product SKU
-* **Columns:**
-  * `product_key` (VARCHAR, PK): Surrogate key
-  * `product_id` (VARCHAR): Business product SKU
-  * `category_name_en` (VARCHAR): English product category name
-  * `total_units_sold` (INTEGER): Aggregated units sold
-  * `total_revenue_generated` (NUMERIC): Aggregated product revenue
+| Model | Grain | Tracks |
+| :--- | :--- | :--- |
+| `dim_customers_snapshot` | customer x validity period | zip, city, state (SCD Type 2, `dbt_valid_from` / `dbt_valid_to`) |

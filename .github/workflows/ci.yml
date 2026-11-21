@@ -1,46 +1,39 @@
-name: CommerceFlow CI/CD Pipeline
+name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
   pull_request:
-    branches: [ main, master ]
+    branches: [main]
 
 jobs:
-  build-and-test:
+  pipeline:
     runs-on: ubuntu-latest
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "False"
+      PYTHONPATH: .
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-          cache: 'pip'
+          python-version: "3.11"
+          cache: pip
 
-      - name: Install Dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install . pytest pytest-cov
+      - name: Install
+        run: pip install ".[dev]"
 
-      - name: Generate Synthetic Dataset
-        run: |
-          python ingestion/generate_sample_data.py
+      - name: Lint
+        run: ruff check .
 
-      - name: Run Ingestion & Unit Tests
-        run: |
-          PYTHONPATH=. pytest tests/unit/
+      - name: Download real Olist dataset (row counts verified)
+        run: python scripts/download_olist.py
 
-      - name: Run Full Pipeline Orchestration
-        run: |
-          PYTHONPATH=. python orchestration/runner.py
+      - name: Run pipeline (ingest, validate, dbt models, SCD2 snapshot, 51 dbt tests)
+        run: python orchestration/runner.py
 
-      - name: Run dbt Transformations & Data Quality Tests
-        run: |
-          dbt run --project-dir transformations --profiles-dir transformations
-          dbt test --project-dir transformations --profiles-dir transformations
+      - name: Unit, integration, reconciliation and dashboard tests
+        run: pytest --cov=ingestion --cov=orchestration --cov-report=term-missing
 
-      - name: Execute Pipeline Benchmark Suite
-        run: |
-          PYTHONPATH=. python benchmarks/benchmark_pipeline.py
+      - name: Benchmarks
+        run: python benchmarks/benchmark_pipeline.py --runs 1

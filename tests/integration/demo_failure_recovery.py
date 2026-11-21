@@ -4,9 +4,10 @@ Demonstrates injecting invalid data, triggering validation failure,
 isolating corrupt records into quarantine, and maintaining warehouse integrity.
 """
 
-import os
 import pandas as pd
+
 from ingestion.validate import DataValidator
+
 
 def run_failure_demo():
     print("=" * 60)
@@ -31,7 +32,7 @@ def run_failure_demo():
     print(f" -> Corrupted Records Isolated to Quarantine: {metrics['records_rejected']}")
 
     print("\n3. Inspecting Quarantined Violations:")
-    for idx, row in quarantined_df.iterrows():
+    for _, row in quarantined_df.iterrows():
         print(f" -> Isolated Row [Order ID: {row['order_id']}]: Reason = '{row.get('quarantine_reason')}'")
 
     assert len(quarantined_df) == 2

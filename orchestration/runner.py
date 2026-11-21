@@ -4,16 +4,16 @@ Executes the end-to-end DAG workflow programmatically:
 Extraction -> Validation -> Data Lake Loading -> Warehouse Landing -> dbt Staging -> dbt Marts -> Quality Gates -> Metrics Logging.
 """
 
+import json
 import os
+import subprocess
 import sys
 import time
-import json
-import subprocess
-from datetime import datetime, timezone
-from typing import Dict, Any, List
+from datetime import UTC, datetime
+from typing import Any
 
+from ingestion.logging_config import get_run_id, setup_logger
 from ingestion.run_ingestion import run_full_ingestion
-from ingestion.logging_config import setup_logger, get_run_id
 
 logger = setup_logger("commerceflow.orchestrator")
 
@@ -26,7 +26,7 @@ class PipelineOrchestrator:
         self.metrics_file = metrics_file
         os.makedirs(os.path.dirname(self.metrics_file), exist_ok=True)
 
-    def run_pipeline(self, is_incremental: bool = False) -> Dict[str, Any]:
+    def run_pipeline(self, is_incremental: bool = False) -> dict[str, Any]:
         """Executes full pipeline DAG tasks and logs metrics."""
         run_id = get_run_id()
         start_time = time.time()
@@ -34,7 +34,7 @@ class PipelineOrchestrator:
 
         pipeline_metrics = {
             "run_id": run_id,
-            "started_at": datetime.now(timezone.utc).isoformat(),
+            "started_at": datetime.now(UTC).isoformat(),
             "status": "RUNNING",
             "is_incremental": is_incremental,
             "tasks": {},
@@ -74,9 +74,10 @@ class PipelineOrchestrator:
 
             # Task 3: Run dbt Intermediate & Mart Models
             t3_start = time.time()
-            logger.info("[Task 3/5] Running dbt Intermediate & Mart Transformations...")
+            logger.info("[Task 3/5] Running dbt Intermediate & Mart Transformations + SCD2 snapshot...")
             dbt_marts_res = self._run_command(
                 "dbt run --select intermediate marts --project-dir transformations --profiles-dir transformations"
+                " && dbt snapshot --project-dir transformations --profiles-dir transformations"
             )
             t3_duration = round(time.time() - t3_start, 3)
             pipeline_metrics["tasks"]["dbt_marts"] = {
@@ -84,7 +85,7 @@ class PipelineOrchestrator:
                 "duration_sec": t3_duration
             }
             if dbt_marts_res["returncode"] != 0:
-                raise RuntimeError(f"dbt marts failed: {dbt_marts_res['stderr']}")
+                raise RuntimeError(f"dbt marts/snapshot failed: {dbt_marts_res['stdout'][-1500:]}")
 
             # Task 4: Run Data Quality Tests Gate
             t4_start = time.time()
@@ -100,13 +101,14 @@ class PipelineOrchestrator:
                 "duration_sec": t4_duration
             }
             if not quality_passed:
-                raise RuntimeError(f"Data quality tests failed: {dbt_test_res['stderr']}")
+                failures = [ln.strip() for ln in dbt_test_res["stdout"].splitlines() if " FAIL " in ln or "ERROR" in ln]
+                raise RuntimeError("Data quality tests failed: " + " | ".join(failures[:10]))
 
             # Task 5: Publish Pipeline Metrics & Mark Complete
             total_duration = round(time.time() - start_time, 3)
             pipeline_metrics["status"] = "SUCCESS"
             pipeline_metrics["total_duration_sec"] = total_duration
-            pipeline_metrics["completed_at"] = datetime.now(timezone.utc).isoformat()
+            pipeline_metrics["completed_at"] = datetime.now(UTC).isoformat()
 
             logger.info(f"Pipeline Run '{run_id}' COMPLETED SUCCESSFULLY in {total_duration}s")
 
@@ -115,7 +117,7 @@ class PipelineOrchestrator:
             pipeline_metrics["status"] = "FAILED"
             pipeline_metrics["error"] = str(e)
             pipeline_metrics["total_duration_sec"] = total_duration
-            pipeline_metrics["completed_at"] = datetime.now(timezone.utc).isoformat()
+            pipeline_metrics["completed_at"] = datetime.now(UTC).isoformat()
             logger.error(f"Pipeline Run '{run_id}' FAILED after {total_duration}s: {e}")
 
         finally:
@@ -123,7 +125,7 @@ class PipelineOrchestrator:
 
         return pipeline_metrics
 
-    def _run_command(self, cmd: str) -> Dict[str, Any]:
+    def _run_command(self, cmd: str) -> dict[str, Any]:
         """Executes shell command with current virtual environment context."""
         env = os.environ.copy()
         env["PYTHONPATH"] = os.getcwd()
@@ -140,7 +142,7 @@ class PipelineOrchestrator:
             "stderr": res.stderr
         }
 
-    def _record_metrics_history(self, metrics: Dict[str, Any]):
+    def _record_metrics_history(self, metrics: dict[str, Any]):
         history = []
         if os.path.exists(self.metrics_file):
             try:
@@ -154,4 +156,5 @@ class PipelineOrchestrator:
 
 if __name__ == "__main__":
     orchestrator = PipelineOrchestrator()
-    orchestrator.run_pipeline()
+    result = orchestrator.run_pipeline()
+    sys.exit(0 if result["status"] == "SUCCESS" else 1)

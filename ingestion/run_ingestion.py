@@ -1,9 +1,8 @@
 """
 Standalone Ingestion Script for CommerceFlow.
-Extracts raw files, validates them, and populates DuckDB 'raw' schema and S3 lake format.
+Extracts raw files, validates them, and populates DuckDB 'raw' schema and the Parquet data lake.
 """
 
-import os
 from ingestion.extract import DataExtractor
 from ingestion.load import DataLoader
 from ingestion.logging_config import setup_logger
@@ -30,12 +29,12 @@ def run_full_ingestion(is_incremental: bool = False):
         logger.info(f"Processing ingestion for table '{table}'...")
         df, metadata = extractor.extract_table(table, is_incremental=is_incremental)
         if not df.empty:
-            lake_meta = loader.load_to_s3_datalake(df, table)
-            dw_meta = loader.load_to_duckdb_raw(df, table)
+            lake_meta = loader.load_to_datalake(df, table)
+            loader.load_to_duckdb_raw(df, table)
             results[table] = {
                 "records": len(df),
                 "high_watermark": metadata.get("high_watermark"),
-                "lake_manifest": lake_meta.get("s3_key")
+                "lake_partition": lake_meta.get("partition_path")
             }
         else:
             logger.warning(f"No records extracted for '{table}'")

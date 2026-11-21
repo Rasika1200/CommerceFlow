@@ -1,29 +1,22 @@
-version: '3.8'
-
+# docker compose up --build
+#   dashboard -> http://localhost:8501
+#   airflow   -> http://localhost:8080  (user: admin, password printed in the airflow logs)
 services:
-  streamlit-dashboard:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    command: streamlit run dashboard/app.py --server.port=8501 --server.address=0.0.0.0
+  dashboard:
+    build: .
     ports:
       - "8501:8501"
-    volumes:
-      - .:/app
-    environment:
-      - DUCKDB_PATH=/app/data/commerceflow.duckdb
-      - LOG_LEVEL=INFO
 
-  postgres-metadata:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_USER: airflow
-      POSTGRES_PASSWORD: airflow_password
-      POSTGRES_DB: airflow_db
+  airflow:
+    image: apache/airflow:3.1.8-python3.11
+    command: standalone
     ports:
-      - "5432:5432"
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/commerceflow/orchestration/dags
+      COMMERCEFLOW_HOME: /opt/commerceflow
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "False"
+      _PIP_ADDITIONAL_REQUIREMENTS: "dbt-core>=1.8,<2 dbt-duckdb duckdb pandas pyarrow"
     volumes:
-      - postgres-db-volume:/var/lib/postgresql/data
-
-volumes:
-  postgres-db-volume:
+      - .:/opt/commerceflow
