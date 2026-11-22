@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: ml_order_features
+    description: >
+      One row per labeled order with features known at approval time. Seller, route and
+      network history only count orders delivered before this order was placed.
+    columns:
+      - name: order_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('fact_orders'), field: order_id}
+      - name: is_late
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+      - name: promised_days
+        tests: [not_null]

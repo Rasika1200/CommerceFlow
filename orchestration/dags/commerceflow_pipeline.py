@@ -2,6 +2,7 @@
 Apache Airflow 3 DAG for the CommerceFlow pipeline.
 
     ingest_and_validate -> dbt_staging -> dbt_marts -> dbt_snapshot -> dbt_test -> reconcile
+        -> [train_late_delivery_model, score_customer_value]
 
 Each stage is its own task, so a failure (for example a dbt test) stops downstream
 work and can be retried in isolation. Runs daily at 02:00 UTC.
@@ -45,18 +46,27 @@ def _reconcile():
 
 with DAG(
     dag_id="commerceflow_pipeline",
-    description="Olist ELT: validate -> land -> dbt models -> SCD2 snapshot -> tests -> reconciliation",
+    description="Olist ELT + ML: validate -> land -> dbt -> SCD2 snapshot -> tests -> reconcile -> train/score models",
     schedule="0 2 * * *",
     start_date=datetime(2026, 1, 1),
     catchup=False,
     default_args={"retries": 2, "retry_delay": timedelta(minutes=5)},
-    tags=["olist", "dbt", "duckdb", "data-quality"],
+    tags=["olist", "dbt", "duckdb", "data-quality", "ml"],
 ) as dag:
     ingest = PythonOperator(task_id="ingest_and_validate", python_callable=_ingest)
     staging = BashOperator(task_id="dbt_staging", bash_command=DBT.format(cmd="run --select staging"))
-    marts = BashOperator(task_id="dbt_marts", bash_command=DBT.format(cmd="run --select intermediate marts"))
+    marts = BashOperator(task_id="dbt_marts", bash_command=DBT.format(cmd="run --select intermediate marts ml"))
     snapshot = BashOperator(task_id="dbt_snapshot", bash_command=DBT.format(cmd="snapshot"))
     test = BashOperator(task_id="dbt_test", bash_command=DBT.format(cmd="test"))
     reconcile = PythonOperator(task_id="reconcile", python_callable=_reconcile)
 
-    ingest >> staging >> marts >> snapshot >> test >> reconcile
+    train_late = BashOperator(
+        task_id="train_late_delivery_model",
+        bash_command=f"cd {PROJECT_DIR} && PYTHONPATH=. python ml/train_late_delivery.py",
+    )
+    customer_value = BashOperator(
+        task_id="score_customer_value",
+        bash_command=f"cd {PROJECT_DIR} && PYTHONPATH=. python ml/customer_value.py",
+    )
+
+    ingest >> staging >> marts >> snapshot >> test >> reconcile >> [train_late, customer_value]
