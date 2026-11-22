@@ -35,3 +35,10 @@ Source: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/da
 | Model | Grain | Tracks |
 | :--- | :--- | :--- |
 | `dim_customers_snapshot` | customer x validity period | zip, city, state (SCD Type 2, `dbt_valid_from` / `dbt_valid_to`) |
+
+## ML layer
+
+| Table | Rows | Grain | Built by |
+| :--- | ---: | :--- | :--- |
+| `ml.ml_order_features` | 98,205 | labeled order | dbt: 32 features known at approval time + `is_late` label (see [ml_results.md](ml_results.md)) |
+| `ml_outputs.customer_segments` | 93,357 | customer with a delivered order | `ml/customer_value.py`: RFM, segment, expected purchases (12 months), 12-month CLV |

@@ -100,3 +100,9 @@ transformations/.user.yml
 benchmarks/results/*
 !data/.gitkeep
 data/lake/
+
+# 11. ML artifacts (rebuilt by ml/ scripts)
+mlflow.db
+mlruns/
+mlartifacts/
+/models/

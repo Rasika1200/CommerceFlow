@@ -76,7 +76,7 @@ class PipelineOrchestrator:
             t3_start = time.time()
             logger.info("[Task 3/5] Running dbt Intermediate & Mart Transformations + SCD2 snapshot...")
             dbt_marts_res = self._run_command(
-                "dbt run --select intermediate marts --project-dir transformations --profiles-dir transformations"
+                "dbt run --select intermediate marts ml --project-dir transformations --profiles-dir transformations"
                 " && dbt snapshot --project-dir transformations --profiles-dir transformations"
             )
             t3_duration = round(time.time() - t3_start, 3)
