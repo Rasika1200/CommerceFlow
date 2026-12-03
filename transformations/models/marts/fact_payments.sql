@@ -8,7 +8,7 @@ orders AS (
 SELECT
     p.payment_key,
     p.order_id,
-    cast(strftime(o.order_purchase_at, '%Y%m%d') as integer) as order_date_key,
+    {{ date_key('o.order_purchase_at') }} as order_date_key,
     p.payment_sequential,
     p.payment_type,
     p.payment_installments,

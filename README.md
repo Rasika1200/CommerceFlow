@@ -8,6 +8,7 @@
 ![XGBoost](https://img.shields.io/badge/XGBoost-SHAP-green)
 ![MLflow](https://img.shields.io/badge/MLflow-tracking%20%26%20registry-0194E2)
 ![FastAPI](https://img.shields.io/badge/FastAPI-serving-009688)
+![Snowflake](https://img.shields.io/badge/Snowflake-verified-29B5E8)
 
 An end-to-end analytics engineering and data science project on the **Brazilian E-Commerce Public Dataset by Olist**: about 100k real marketplace orders (Sep 2016 to Oct 2018) ingested, validated and modeled into a tested star schema with dbt, orchestrated with Airflow, then used to train a **late-delivery risk model** and **customer segmentation and lifetime value models**, tracked in MLflow, served with FastAPI and shown in Streamlit.
 
@@ -93,7 +94,7 @@ flowchart LR
 - **Model serving (FastAPI):** score an order from its features or by ID, and look up a customer's segment and CLV. Pydantic input validation, OpenAPI docs at `/docs`.
 - **Dashboard (Streamlit, Plotly):** executive KPIs, revenue, customers, products and delivery, pipeline monitoring, and an ML page with model metrics, SHAP drivers and customer segments.
 - **CI (GitHub Actions):** lint, download the real dataset, run the full pipeline and dbt tests, train and score the models, pytest with coverage, benchmarks.
-- **Cloud-ready:** the same dbt project targets **BigQuery** with `DBT_TARGET=bigquery`.
+- **Snowflake:** the same dbt models run on Snowflake through adapter-dispatched cross-database macros. Raw tables are loaded as Parquet through an internal stage with `INFER_SCHEMA` and `COPY INTO`, using key-pair auth, a least-privilege role and a resource monitor. Verified on a Snowflake account: all 51 tests pass and every mart matches DuckDB exactly. See [docs/snowflake.md](docs/snowflake.md) for the runbook and screenshots.
 
 See [docs/design_decisions.md](docs/design_decisions.md) for the data issues the real dataset surfaced and how each is handled, and [docs/data_dictionary.md](docs/data_dictionary.md) for every table and grain.
 
@@ -127,6 +128,8 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db   # experiments and registry
 ```
 
 **Docker / Airflow:** `docker compose up` starts the dashboard, the API and Airflow 3 standalone (http://localhost:8080) with the DAG mounted. To run the DAG without Docker: `airflow dags test commerceflow_pipeline`.
+
+**Snowflake:** see [docs/snowflake.md](docs/snowflake.md).
 
 **BigQuery:** `pip install ".[bigquery]"`, run `gcloud auth application-default login`, then `DBT_TARGET=bigquery GCP_PROJECT=<project> dbt build --project-dir transformations --profiles-dir transformations`.
 

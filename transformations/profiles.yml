@@ -7,6 +7,19 @@ commerceflow:
       path: "{{ env_var('DUCKDB_PATH', './data/commerceflow.duckdb') }}"
       threads: 4
 
+    # Cloud target: Snowflake, key-pair authentication (no password stored anywhere).
+    #   DBT_TARGET=snowflake dbt build --project-dir transformations --profiles-dir transformations
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', 'RQLAACS-WM84042') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', 'set-snowflake-user') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', env_var('HOME', '') ~ '/.snowflake/commerceflow_rsa_key.p8') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'COMMERCEFLOW_ROLE') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'COMMERCEFLOW_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'COMMERCEFLOW') }}"
+      schema: ANALYTICS
+      threads: 4
+
     # Optional cloud target: Google BigQuery (free sandbox works).
     # Authenticate with `gcloud auth application-default login`, then:
     #   DBT_TARGET=bigquery GCP_PROJECT=<your-project> dbt build

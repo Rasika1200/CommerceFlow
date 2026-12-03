@@ -10,7 +10,7 @@ SELECT
     od.order_id,
     c.customer_unique_id,
     od.customer_id,
-    cast(strftime(od.order_purchase_at, '%Y%m%d') as integer) as order_date_key,
+    {{ date_key('od.order_purchase_at') }} as order_date_key,
     od.order_status,
     od.order_purchase_at,
     od.order_approved_at,
