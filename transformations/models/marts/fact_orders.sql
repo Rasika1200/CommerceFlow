@@ -32,7 +32,7 @@ SELECT
     
     CASE 
         WHEN od.order_status = 'delivered' AND od.delivery_delay_vs_estimated_days >= 0 THEN True
-        WHEN od.order_status = 'delivered' THEN False
+        WHEN od.order_status = 'delivered' AND od.delivery_delay_vs_estimated_days < 0 THEN False
         ELSE NULL
     END as is_on_time_delivery,
 

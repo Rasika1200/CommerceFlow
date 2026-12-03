@@ -1,0 +1,41 @@
+# Adapter: UCI "Online Retail II" (one CSV, one row per invoice line).
+#
+# What this source has and lacks, and how it maps:
+#   - Invoice -> order; invoices starting with "C" are cancellations -> order_status 'canceled'.
+#     Their lines have negative quantities, which validation quarantines (no revenue counted).
+#   - No delivery or promised dates -> delivery analytics and the late-delivery model are off.
+#   - No reviews, sellers, payment methods or product categories -> payments are derived from
+#     line totals; sellers default to the single store.
+#   - 243,007 lines have no Customer ID (guest checkouts). They cannot be tied to a person,
+#     so they are left out here; revenue figures therefore cover identified customers only.
+#   - Country is the only customer location; it goes into the contract's `state` (region) column.
+name: online_retail_ii
+description: UCI Online Retail II, UK gift-ware retailer, Dec 2009 to Dec 2011
+
+tables:
+  orders:
+    sql: |
+      SELECT Invoice AS order_id,
+             any_value(CustomerID) AS customer_id,
+             CASE WHEN Invoice LIKE 'C%' THEN 'canceled' ELSE 'delivered' END AS order_status,
+             min(InvoiceDate) AS purchased_at
+      FROM src('online_retail_ii.csv')
+      WHERE CustomerID IS NOT NULL
+      GROUP BY Invoice
+
+  order_items:
+    sql: |
+      SELECT Invoice AS order_id,
+             row_number() OVER (PARTITION BY Invoice ORDER BY StockCode, Quantity, Price, Description)
+               AS order_item_id,
+             StockCode AS product_id, Quantity AS quantity, Price AS unit_price
+      FROM src('online_retail_ii.csv')
+      WHERE CustomerID IS NOT NULL
+
+  customers:
+    sql: |
+      SELECT CustomerID AS customer_id, CustomerID AS customer_unique_id,
+             mode(Country) AS state
+      FROM src('online_retail_ii.csv')
+      WHERE CustomerID IS NOT NULL
+      GROUP BY CustomerID

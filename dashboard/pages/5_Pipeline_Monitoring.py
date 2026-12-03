@@ -91,12 +91,14 @@ st.markdown("---")
 st.subheader("🛡️ Data Quarantine Inspector")
 st.markdown("Inspect bad/corrupted records rejected during raw ingestion schema checks.")
 
-quarantine_files = glob.glob("./data/quarantine/*.csv")
+from commerceflow.config import load_config  # noqa: E402
+
+quarantine_files = sorted(glob.glob(os.path.join(load_config().artifacts_dir, "quarantine", "*.csv")), reverse=True)
 if quarantine_files:
     selected_file = st.selectbox("Select Quarantined File to Inspect", quarantine_files)
     if selected_file:
         df_q = pd.read_csv(selected_file)
-        st.error(f"Quarantined File Contains {len(df_q)} Rejected Records")
+        st.warning(f"{len(df_q):,} records were quarantined in this file (kept out of the warehouse)")
         st.dataframe(df_q, width='stretch')
 else:
     st.success("🎉 Quarantine Clean: 0 records rejected in current environment!")

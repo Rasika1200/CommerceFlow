@@ -1,0 +1,72 @@
+# Adapter: Shopify "Export orders" CSV (Admin > Orders > Export, "Plain CSV file").
+#
+# Shopify writes one row per line item; order-level fields (Email, totals, shipping,
+# payment) are only filled on the first row of each order, so order-level values are
+# taken with max() over the order's rows.
+#
+# Mapping decisions:
+#   - customer_id is a salted hash of the email (no emails reach the warehouse); guest
+#     orders without an email become one-off customers "guest:<order>".
+#   - order_status: canceled or refunded/voided -> 'canceled'; fulfilled -> 'delivered'
+#     (completed sale); anything else -> 'processing'.
+#   - Shopify timestamps carry a UTC offset ("2024-03-01 10:15:00 -0500"); the store's
+#     local wall-clock time is kept.
+#   - Order shipping is assigned to the first line so freight is counted once.
+#   - The export has no delivery or promised dates and no reviews, so delivery analytics
+#     and the late-delivery model are switched off; Vendor becomes the seller.
+name: shopify_orders_export
+description: Shopify admin order export (one row per line item)
+
+tables:
+  orders:
+    sql: |
+      SELECT "Name" AS order_id,
+             coalesce(pii_hash(lower(trim(max("Email")))), 'guest:' || "Name") AS customer_id,
+             CASE WHEN max("Canceled at") IS NOT NULL
+                    OR lower(max("Financial Status")) IN ('refunded', 'voided') THEN 'canceled'
+                  WHEN lower(max("Fulfillment Status")) = 'fulfilled' THEN 'delivered'
+                  ELSE 'processing' END AS order_status,
+             left(max("Created at"), 19) AS purchased_at,
+             left(max("Paid at"), 19) AS approved_at,
+             left(max("Fulfilled at"), 19) AS shipped_at
+      FROM src('orders_export.csv')
+      GROUP BY "Name"
+
+  order_items:
+    sql: |
+      SELECT "Name" AS order_id,
+             row_number() OVER (PARTITION BY "Name" ORDER BY "Lineitem SKU", "Lineitem name") AS order_item_id,
+             coalesce(nullif("Lineitem SKU", ''), "Lineitem name") AS product_id,
+             coalesce(nullif("Vendor", ''), 'store') AS seller_id,
+             "Lineitem quantity" AS quantity,
+             "Lineitem price" AS unit_price,
+             CASE WHEN row_number() OVER (PARTITION BY "Name" ORDER BY "Lineitem SKU", "Lineitem name") = 1
+                  THEN coalesce(max(CAST("Shipping" AS DOUBLE)) OVER (PARTITION BY "Name"), 0)
+                  ELSE 0 END AS freight_value
+      FROM src('orders_export.csv')
+
+  customers:
+    sql: |
+      WITH per_order AS (       -- order-level fields sit on each order's first row
+        SELECT coalesce(pii_hash(lower(trim(max("Email")))), 'guest:' || "Name") AS customer_id,
+               max("Created at") AS created_at, max("Billing Zip") AS zip,
+               max("Billing City") AS city, max("Billing Province") AS province
+        FROM src('orders_export.csv')
+        GROUP BY "Name"
+      )
+      SELECT customer_id, customer_id AS customer_unique_id,   -- latest billing address wins
+             arg_max(zip, created_at) AS zip_code_prefix,
+             arg_max(city, created_at) AS city,
+             arg_max(province, created_at) AS state
+      FROM per_order
+      GROUP BY customer_id
+
+  payments:
+    sql: |
+      SELECT "Name" AS order_id, 1 AS payment_sequential,
+             lower(coalesce(max("Payment Method"), 'not_defined')) AS payment_type,
+             1 AS installments,
+             max(CAST("Total" AS DOUBLE)) AS amount
+      FROM src('orders_export.csv')
+      GROUP BY "Name"
+      HAVING lower(max("Financial Status")) NOT IN ('refunded', 'voided')

@@ -4,7 +4,7 @@ WITH orders AS (
 items_agg AS (
     SELECT
         order_id,
-        count(order_item_id) as total_items,
+        sum(quantity) as total_items,
         count(distinct seller_id) as total_sellers,
         sum(item_price) as gross_items_amount,
         sum(freight_value) as gross_freight_amount,

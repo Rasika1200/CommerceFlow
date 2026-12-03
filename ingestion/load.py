@@ -62,12 +62,13 @@ class DataLoader:
         logger.info(f"Lake partition written: '{file_path}' ({len(df)} rows)")
         return manifest
 
-    def load_to_duckdb_raw(self, df: pd.DataFrame, table_name: str) -> dict[str, Any]:
+    def load_to_duckdb_raw(self, df: pd.DataFrame, table_name: str, allow_empty: bool = False) -> dict[str, Any]:
         """
-        Loads dataframe into DuckDB under the 'raw' schema.
-        Replaces or appends data for raw landing zone.
+        Loads dataframe into DuckDB under the 'raw' schema (full replace).
+        With allow_empty, an empty frame still creates the table with its columns, so
+        optional contract tables exist downstream even when a store has no such data.
         """
-        if df.empty:
+        if df.empty and not allow_empty:
             logger.info(f"Skip DuckDB loading for empty dataset '{table_name}'")
             return {"table_name": table_name, "records_loaded": 0}
 

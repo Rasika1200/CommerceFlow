@@ -1,7 +1,8 @@
 """
-Load the validated raw layer from DuckDB into Snowflake.
+Load the active store's validated raw layer (the data-contract tables) from DuckDB into
+Snowflake.
 
-For each of the 8 Olist tables:
+For each of the 8 contract tables:
   1. export DuckDB raw.<table> (validated rows + _ingested_at/_run_id lineage) to Parquet
   2. PUT the file to an internal stage, @RAW.OLIST_STAGE/<table>/
   3. CREATE TABLE ... USING TEMPLATE from INFER_SCHEMA on the staged Parquet
@@ -24,9 +25,9 @@ import tempfile
 
 import duckdb
 
+from commerceflow.config import warehouse_path
 from ingestion.run_ingestion import TABLES
 
-DUCKDB_PATH = os.getenv("DUCKDB_PATH", "./data/commerceflow.duckdb")
 STAGE, FILE_FORMAT = "RAW.OLIST_STAGE", "RAW.PARQUET_FMT"
 
 SETUP_SQL = [
@@ -73,7 +74,7 @@ def main() -> int:
 
     workdir = tempfile.mkdtemp(prefix="cf_snowflake_")
     expected = {}
-    with duckdb.connect(DUCKDB_PATH, read_only=True) as duck:
+    with duckdb.connect(warehouse_path(), read_only=True) as duck:
         for t in TABLES:
             path = os.path.join(workdir, f"{t}.parquet")
             duck.execute(f"COPY raw.{t} TO '{path}' (FORMAT PARQUET)")

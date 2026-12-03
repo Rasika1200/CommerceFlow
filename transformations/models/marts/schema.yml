@@ -22,6 +22,7 @@ models:
         tests:
           - accepted_values:
               arguments:
+                # The contract's status vocabulary (contract/contract.yml); adapters map onto it
                 values: ['delivered', 'shipped', 'canceled', 'unavailable', 'invoiced', 'processing', 'created', 'approved']
 
   - name: fact_order_items
@@ -48,10 +49,8 @@ models:
       - name: payment_key
         tests: [unique, not_null]
       - name: payment_type
-        tests:
-          - accepted_values:
-              arguments:
-                values: ['credit_card', 'boleto', 'voucher', 'debit_card', 'not_defined']
+        description: "Payment method as the platform names it (free text: varies by store)"
+        tests: [not_null]
 
   - name: fact_reviews
     description: "One row per review x order (Olist reuses some review_ids across orders)."

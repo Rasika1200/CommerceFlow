@@ -18,9 +18,10 @@ import time
 
 import duckdb
 
+from commerceflow.config import warehouse_path
 from orchestration.runner import PipelineOrchestrator
 
-DB = os.getenv("DUCKDB_PATH", "./data/commerceflow.duckdb")
+DB = warehouse_path()
 RESULTS_DIR = "./benchmarks/results"
 
 QUERIES = [

@@ -21,24 +21,27 @@ jobs:
           cache: pip
 
       - name: Install
-        run: pip install ".[dev,ml]"
+        run: pip install ".[dev,ml,datasets]"
 
       - name: Lint
         run: ruff check .
 
-      - name: Download real Olist dataset (row counts verified)
-        run: python scripts/download_olist.py
-
-      - name: Run pipeline (ingest, validate, dbt models, SCD2 snapshot, 57 dbt tests)
-        run: python orchestration/runner.py
-
-      - name: Train late-delivery model and score customer value
+      - name: Download real datasets (row counts verified)
         run: |
-          python ml/train_late_delivery.py
-          python ml/customer_value.py
+          python scripts/download_olist.py
+          python scripts/download_online_retail.py
+
+      - name: Store 1, Olist (pipeline, 57 dbt tests, models)
+        run: python -m commerceflow run --config configs/olist.yml
+
+      - name: Store 2, Online Retail II (same code and tests, different data shape)
+        run: python -m commerceflow run --config configs/online_retail_ii.yml
+
+      - name: Store 3, Shopify export fixture
+        run: python -m commerceflow run --config configs/shopify_demo.yml
 
       - name: Unit, integration, leakage, API and dashboard tests
-        run: pytest --cov=ingestion --cov=orchestration --cov=ml --cov=api --cov-report=term-missing
+        run: pytest --cov=ingestion --cov=orchestration --cov=ml --cov=api --cov=commerceflow --cov-report=term-missing
 
       - name: Benchmarks
         run: python benchmarks/benchmark_pipeline.py --runs 1

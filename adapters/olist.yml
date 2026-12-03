@@ -1,0 +1,67 @@
+# Adapter: Olist public dataset (Kaggle "Brazilian E-Commerce Public Dataset by Olist").
+# Each table is a DuckDB SELECT over the export files. src('file.csv') reads a file
+# from the store's source folder with every column as text; the engine then casts to
+# the contract types and reports any value that does not convert.
+name: olist
+description: Olist marketplace CSV export (9 files)
+
+tables:
+  orders:
+    sql: |
+      SELECT order_id, customer_id, order_status,
+             order_purchase_timestamp      AS purchased_at,
+             order_approved_at             AS approved_at,
+             order_delivered_carrier_date  AS shipped_at,
+             order_delivered_customer_date AS delivered_at,
+             order_estimated_delivery_date AS estimated_delivery_at
+      FROM src('olist_orders_dataset.csv')
+
+  order_items:
+    sql: |
+      SELECT order_id, order_item_id, product_id, seller_id,
+             1 AS quantity,                -- Olist has one row per unit sold
+             price AS unit_price, freight_value,
+             shipping_limit_date AS shipping_limit_at
+      FROM src('olist_order_items_dataset.csv')
+
+  customers:
+    sql: |
+      SELECT customer_id, customer_unique_id,
+             customer_zip_code_prefix AS zip_code_prefix,
+             customer_city AS city, customer_state AS state
+      FROM src('olist_customers_dataset.csv')
+
+  products:
+    sql: |
+      SELECT product_id, product_category_name AS category,
+             product_name_lenght AS name_length,              -- sic, as exported
+             product_description_lenght AS description_length,
+             product_photos_qty AS photos_qty,
+             product_weight_g AS weight_g, product_length_cm AS length_cm,
+             product_height_cm AS height_cm, product_width_cm AS width_cm
+      FROM src('olist_products_dataset.csv')
+
+  sellers:
+    sql: |
+      SELECT seller_id, seller_zip_code_prefix AS zip_code_prefix,
+             seller_city AS city, seller_state AS state
+      FROM src('olist_sellers_dataset.csv')
+
+  payments:
+    sql: |
+      SELECT order_id, payment_sequential, payment_type,
+             payment_installments AS installments, payment_value AS amount
+      FROM src('olist_order_payments_dataset.csv')
+
+  reviews:
+    sql: |
+      SELECT review_id, order_id, review_score AS score,
+             review_comment_title AS title, review_comment_message AS comment,
+             review_creation_date AS created_at, review_answer_timestamp AS answered_at
+      FROM src('olist_order_reviews_dataset.csv')
+
+  category_translations:
+    sql: |
+      SELECT product_category_name AS category,
+             product_category_name_english AS category_en
+      FROM src('product_category_name_translation.csv')

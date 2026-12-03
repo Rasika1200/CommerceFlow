@@ -6,8 +6,11 @@ import duckdb
 import pytest
 from fastapi.testclient import TestClient
 
+from commerceflow.config import load_config
+
+CFG = load_config("configs/olist.yml")
 pytestmark = pytest.mark.skipif(
-    not (os.path.exists("./models/late_delivery/metadata.json") and os.path.exists("./data/commerceflow.duckdb")),
+    not (os.path.exists(f"{CFG.late_model_dir}/metadata.json") and os.path.exists(CFG.duckdb_path)),
     reason="models not trained; run ml/train_late_delivery.py and ml/customer_value.py",
 )
 
@@ -28,7 +31,7 @@ def sample_ids():
 
 def test_health(client):
     r = client.get("/health")
-    assert r.status_code == 200 and r.json()["status"] == "ok"
+    assert r.status_code == 200 and r.json()["late_delivery_model"]["status"] == "trained"
 
 
 def test_predict_from_features(client):

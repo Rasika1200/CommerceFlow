@@ -12,6 +12,36 @@ These came from running the pipeline on the real Olist data; each one is enforce
 | One delivered order has no payment record | Inner joins silently drop that month from revenue trends | Facts coalesce to 0; benchmark queries use left joins so both paths agree |
 | Orders span Sep 2016 to Oct 2018 | A hard-coded calendar dropped every real date from date joins | `dim_date` is derived from the min/max order and estimated-delivery dates |
 
+| Pandas read Olist zip prefixes as numbers | Leading zeros were dropped (`01151` became `1151`) | The adapter engine reads every column as text and casts to the contract type, so codes keep their zeros |
+| Delivered orders with no delivery date | They were counted as late | `is_on_time_delivery` is NULL (unknown) when either date is missing |
+
+## Bring your own data: contract + adapters
+
+**A canonical data contract instead of source-specific models.** Everything downstream reads
+eight contract tables (`contract/contract.yml`). Supporting a new store means writing an
+adapter, not changing models, tests, dashboard or ML.
+
+**Adapters are SQL, not Python.** Each contract table is one DuckDB `SELECT` over the export
+files. SQL is what analytics engineers already write and review, it handles reshaping such
+as Shopify's one-row-per-line-item export with blanks on later rows, and it keeps mapping
+logic declarative and diffable.
+
+**Type checks with counts, not silent coercion.** Columns are cast with `TRY_CAST`; every
+value that does not convert is counted per column in the data-quality report.
+
+**Derive what can be derived, switch off what cannot.** Customers, products, sellers and
+payments are built from orders and order lines when a store does not export them. Reviews
+and delivery dates cannot be invented, so the features that need them are switched off and
+the reason is shown. The late-delivery model and CLV refuse to train on data that cannot
+support them instead of producing a misleading number.
+
+**Privacy by default where it matters.** `pii_hash()` lets an adapter replace emails with
+salted hashes before anything is stored; the Shopify adapter does this.
+
+**Proven on data it was not built for.** The same pipeline was run on a second real dataset
+(UCI Online Retail II) with a different shape: one file of invoice lines, quantities,
+cancellations, no delivery dates or reviews. All 57 dbt tests passed unchanged.
+
 ## Architecture choices
 
 **ELT with an immutable landing zone.** Raw CSVs are validated, written unchanged to a Hive-partitioned Parquet lake (`source=<table>/ingest_date=<date>`, ZSTD, SHA-256 manifest per file) and loaded to a DuckDB `raw` schema. All business logic lives in dbt, so it can be rebuilt from raw at any time.

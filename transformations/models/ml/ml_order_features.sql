@@ -32,14 +32,14 @@ main_item AS (   -- the most expensive line decides main seller / category
 ),
 item_agg AS (
     SELECT order_id,
-           count(*) AS n_items,
+           sum(quantity) AS n_items,
            count(DISTINCT seller_id) AS n_sellers,
            count(DISTINCT product_id) AS n_products,
            sum(item_price) AS total_price,
            sum(freight_value) AS total_freight,
-           sum(weight_g) AS total_weight_g,
+           sum(weight_g * quantity) AS total_weight_g,
            max(weight_g) AS max_item_weight_g,
-           sum(volume_cm3) AS total_volume_cm3,
+           sum(volume_cm3 * quantity) AS total_volume_cm3,
            avg(product_photos_qty) AS avg_photos,
            min(shipping_limit_at) AS first_shipping_limit_at
     FROM items GROUP BY order_id

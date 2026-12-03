@@ -1,11 +1,9 @@
 """Shared feature definitions for training and serving the late-delivery model."""
 
-import os
-
 import duckdb
 import pandas as pd
 
-DUCKDB_PATH = os.getenv("DUCKDB_PATH", "./data/commerceflow.duckdb")
+from commerceflow.config import warehouse_path
 
 CATEGORICAL = ["customer_state", "seller_state", "main_category", "main_payment_type"]
 NUMERIC = [
@@ -35,8 +33,8 @@ ROBUST_NUMERIC = [
 TARGET = "is_late"
 
 
-def load_order_features(path: str = DUCKDB_PATH) -> pd.DataFrame:
-    with duckdb.connect(path, read_only=True) as conn:
+def load_order_features(path: str | None = None) -> pd.DataFrame:
+    with duckdb.connect(path or warehouse_path(), read_only=True) as conn:
         return conn.execute("SELECT * FROM main_ml.ml_order_features").df()
 
 

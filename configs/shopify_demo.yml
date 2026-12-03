@@ -1,0 +1,11 @@
+# Demo store using a small fixture in Shopify's real order-export format (71 columns).
+# Point `source.path` at your own export folder to run CommerceFlow on your store.
+name: Shopify demo store (fixture)
+slug: shopify_demo
+currency: {code: USD, symbol: "$"}
+source:
+  adapter: adapters/shopify_orders_export.yml
+  path: ./tests/fixtures/shopify
+warehouse:
+  duckdb_path: ./data/shopify_demo.duckdb
+artifacts_dir: ./artifacts/shopify_demo
