@@ -12,7 +12,7 @@ SELECT
     oi.product_id,
     oi.seller_id,
     o.customer_id,
-    cast(strftime(o.order_purchase_at, '%Y%m%d') as integer) as order_date_key,
+    {{ date_key('o.order_purchase_at') }} as order_date_key,
     oi.shipping_limit_at,
     oi.item_price,
     oi.freight_value,

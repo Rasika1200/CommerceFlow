@@ -93,7 +93,7 @@ flowchart LR
 - **Model serving (FastAPI):** score an order from its features or by ID, and look up a customer's segment and CLV. Pydantic input validation, OpenAPI docs at `/docs`.
 - **Dashboard (Streamlit, Plotly):** executive KPIs, revenue, customers, products and delivery, pipeline monitoring, and an ML page with model metrics, SHAP drivers and customer segments.
 - **CI (GitHub Actions):** lint, download the real dataset, run the full pipeline and dbt tests, train and score the models, pytest with coverage, benchmarks.
-- **Cloud-ready:** the same dbt project targets **BigQuery** with `DBT_TARGET=bigquery`.
+- **Snowflake:** the same dbt models run on Snowflake through adapter-dispatched cross-database macros. Raw tables are loaded as Parquet through an internal stage with `INFER_SCHEMA` and `COPY INTO`, using key-pair auth, a least-privilege role and a resource monitor. A script then checks that the Snowflake marts match DuckDB exactly. See [docs/snowflake.md](docs/snowflake.md).
 
 See [docs/design_decisions.md](docs/design_decisions.md) for the data issues the real dataset surfaced and how each is handled, and [docs/data_dictionary.md](docs/data_dictionary.md) for every table and grain.
 
@@ -127,6 +127,8 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db   # experiments and registry
 ```
 
 **Docker / Airflow:** `docker compose up` starts the dashboard, the API and Airflow 3 standalone (http://localhost:8080) with the DAG mounted. To run the DAG without Docker: `airflow dags test commerceflow_pipeline`.
+
+**Snowflake:** see [docs/snowflake.md](docs/snowflake.md).
 
 **BigQuery:** `pip install ".[bigquery]"`, run `gcloud auth application-default login`, then `DBT_TARGET=bigquery GCP_PROJECT=<project> dbt build --project-dir transformations --profiles-dir transformations`.
 

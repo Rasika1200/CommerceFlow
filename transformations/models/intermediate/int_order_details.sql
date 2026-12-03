@@ -40,8 +40,8 @@ SELECT
     o.order_estimated_delivery_at,
     
     -- Calculated delivery metrics
-    date_diff('day', o.order_purchase_at, o.order_delivered_customer_at) as delivery_duration_days,
-    date_diff('day', o.order_delivered_customer_at, o.order_estimated_delivery_at) as delivery_delay_vs_estimated_days,
+    {{ dbt.datediff('o.order_purchase_at', 'o.order_delivered_customer_at', 'day') }} as delivery_duration_days,
+    {{ dbt.datediff('o.order_delivered_customer_at', 'o.order_estimated_delivery_at', 'day') }} as delivery_delay_vs_estimated_days,
 
     coalesce(i.total_items, 0) as total_items,
     coalesce(i.total_sellers, 0) as total_sellers,

@@ -1,0 +1,32 @@
+-- CommerceFlow on Snowflake: one-time setup.
+-- Run in a Snowsight SQL worksheet as ACCOUNTADMIN. Replace the RSA public key
+-- placeholder on the ALTER USER line first (see docs/snowflake.md).
+
+USE ROLE ACCOUNTADMIN;
+
+-- Compute: smallest warehouse, suspends after 60 s idle, resumes on demand
+CREATE WAREHOUSE IF NOT EXISTS COMMERCEFLOW_WH
+  WAREHOUSE_SIZE = XSMALL AUTO_SUSPEND = 60 AUTO_RESUME = TRUE INITIALLY_SUSPENDED = TRUE;
+
+-- Spend guardrail: suspend the warehouse if it ever uses 20 credits in a month
+CREATE RESOURCE MONITOR IF NOT EXISTS COMMERCEFLOW_MONITOR
+  WITH CREDIT_QUOTA = 20 FREQUENCY = MONTHLY START_TIMESTAMP = IMMEDIATELY
+  TRIGGERS ON 80 PERCENT DO NOTIFY ON 100 PERCENT DO SUSPEND;
+ALTER WAREHOUSE COMMERCEFLOW_WH SET RESOURCE_MONITOR = COMMERCEFLOW_MONITOR;
+
+-- Least-privilege role that owns the project database (dbt creates schemas in it)
+CREATE ROLE IF NOT EXISTS COMMERCEFLOW_ROLE;
+CREATE DATABASE IF NOT EXISTS COMMERCEFLOW;
+GRANT OWNERSHIP ON DATABASE COMMERCEFLOW TO ROLE COMMERCEFLOW_ROLE COPY CURRENT GRANTS;
+GRANT USAGE ON WAREHOUSE COMMERCEFLOW_WH TO ROLE COMMERCEFLOW_ROLE;
+GRANT ROLE COMMERCEFLOW_ROLE TO ROLE SYSADMIN;
+
+SET my_user = CURRENT_USER();
+GRANT ROLE COMMERCEFLOW_ROLE TO USER IDENTIFIER($my_user);
+
+-- Key-pair authentication for dbt and the loader (paste the key body, one line,
+-- without the BEGIN/END lines)
+ALTER USER IDENTIFIER($my_user) SET RSA_PUBLIC_KEY = 'PASTE_PUBLIC_KEY_HERE';
+
+-- The login name to use as SNOWFLAKE_USER
+SELECT CURRENT_USER() AS snowflake_user;

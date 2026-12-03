@@ -29,3 +29,5 @@ models:
     ml:
       +materialized: table
       +schema: ml
+      # ML features use DuckDB window/range functions; ML trains locally from DuckDB
+      +enabled: "{{ target.type == 'duckdb' }}"
