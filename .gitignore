@@ -24,7 +24,7 @@ wheels/
 *.egg
 
 # 2. Virtual Environments
-.venv/
+.venv*/
 venv/
 env/
 ENV/

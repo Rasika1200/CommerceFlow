@@ -13,6 +13,20 @@ DuckDB raw (validated) --Parquet--> PUT @RAW.OLIST_STAGE --COPY INTO--> RAW.*  (
                                      SNAPSHOTS.DIM_CUSTOMERS_SNAPSHOT (SCD2), 51 tests
 ```
 
+## Verified run (December 2026, Snowflake trial account)
+
+- **Load:** all 8 raw tables (551,535 rows) were staged as Parquet and copied in, and every row count matched DuckDB.
+- **Build:** `dbt build --target snowflake` ran 21 models, the SCD2 snapshot and 51 tests with 0 errors.
+- **Reconcile:** `compare_warehouses.py` found every mart row count and business total, including R$ 16,008,872.12 in payments, identical to DuckDB.
+
+| Layered schemas | Querying a mart as `COMMERCEFLOW_ROLE` |
+| :---: | :---: |
+| ![Schemas](screenshots/snowflake_schemas.png) | ![Query](screenshots/snowflake_query.png) |
+
+dbt's statements in Snowflake query history, all successful on `COMMERCEFLOW_WH`:
+
+![Query history](screenshots/snowflake_query_history.png)
+
 ## One-time setup
 
 1. **Key pair (Terminal):**
@@ -29,8 +43,8 @@ DuckDB raw (validated) --Parquet--> PUT @RAW.OLIST_STAGE --COPY INTO--> RAW.*  (
    `infrastructure/snowflake/setup.sql`, replace `PASTE_PUBLIC_KEY_HERE` with the
    clipboard contents, and **Run All**. It creates an X-Small warehouse with 60-second
    auto-suspend, a 20-credit resource monitor, a `COMMERCEFLOW_ROLE` role that owns the
-   `COMMERCEFLOW` database, and registers your public key. The last statement shows your
-   login name.
+   `COMMERCEFLOW` database, and registers your public key on the logged-in user. Use the
+   `login_name` from `SHOW USERS` as `SNOWFLAKE_USER`.
 
 ## Run
 
