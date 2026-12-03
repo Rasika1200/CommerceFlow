@@ -18,14 +18,15 @@ CREATE ROLE IF NOT EXISTS COMMERCEFLOW_ROLE;
 CREATE DATABASE IF NOT EXISTS COMMERCEFLOW;
 GRANT OWNERSHIP ON DATABASE COMMERCEFLOW TO ROLE COMMERCEFLOW_ROLE COPY CURRENT GRANTS;
 GRANT USAGE ON WAREHOUSE COMMERCEFLOW_WH TO ROLE COMMERCEFLOW_ROLE;
+-- Under SYSADMIN (and so ACCOUNTADMIN), so the account admin can use it directly
 GRANT ROLE COMMERCEFLOW_ROLE TO ROLE SYSADMIN;
 
-SET my_user = CURRENT_USER();
-GRANT ROLE COMMERCEFLOW_ROLE TO USER IDENTIFIER($my_user);
-
 -- Key-pair authentication for dbt and the loader (paste the key body, one line,
--- without the BEGIN/END lines)
-ALTER USER IDENTIFIER($my_user) SET RSA_PUBLIC_KEY = 'PASTE_PUBLIC_KEY_HERE';
+-- without the BEGIN/END lines). No user name: this sets the key on the logged-in
+-- user, which also works on trial accounts where the user is owned by an org role.
+ALTER USER SET RSA_PUBLIC_KEY = 'PASTE_PUBLIC_KEY_HERE';
 
--- The login name to use as SNOWFLAKE_USER
-SELECT CURRENT_USER() AS snowflake_user;
+-- Checks: RSA_PUBLIC_KEY_FP should start with SHA256:, and the role should be usable
+DESC USER;
+USE ROLE COMMERCEFLOW_ROLE;
+-- SNOWFLAKE_USER for dbt and the loader is the login_name column of: SHOW USERS;
