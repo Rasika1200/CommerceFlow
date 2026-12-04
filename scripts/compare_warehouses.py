@@ -5,11 +5,11 @@ row counts for every mart plus key business totals, compared exactly.
 Usage: PYTHONPATH=. python scripts/compare_warehouses.py
 """
 
-import os
 import sys
 
 import duckdb
 
+from commerceflow.config import warehouse_path
 from scripts.load_to_snowflake import connect
 
 MARTS = ["fact_orders", "fact_order_items", "fact_payments", "fact_reviews",
@@ -26,7 +26,7 @@ CHECKS = {
 
 def main() -> int:
     queries = {f"rows: {m}": f"SELECT count(*) FROM {{s}}.{m}" for m in MARTS} | CHECKS
-    with duckdb.connect(os.getenv("DUCKDB_PATH", "./data/commerceflow.duckdb"), read_only=True) as d:
+    with duckdb.connect(warehouse_path(), read_only=True) as d:
         local = {k: d.execute(q.format(s="main_marts")).fetchone()[0] for k, q in queries.items()}
     with connect() as conn, conn.cursor() as cur:
         cloud = {k: cur.execute(q.format(s="ANALYTICS_MARTS")).fetchone()[0] for k, q in queries.items()}

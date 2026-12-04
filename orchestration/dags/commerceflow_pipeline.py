@@ -6,7 +6,8 @@ Apache Airflow 3 DAG for the CommerceFlow pipeline.
 
 Each stage is its own task, so a failure (for example a dbt test) stops downstream
 work and can be retried in isolation. Runs daily at 02:00 UTC.
-The project is mounted at COMMERCEFLOW_HOME (see docker-compose.yml).
+The project is mounted at COMMERCEFLOW_HOME (see docker-compose.yml). The store is chosen
+with COMMERCEFLOW_CONFIG (default configs/olist.yml); every task builds that store's warehouse.
 """
 
 import os
@@ -17,7 +18,10 @@ from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG
 
 PROJECT_DIR = os.getenv("COMMERCEFLOW_HOME", "/opt/commerceflow")
-DBT = f"cd {PROJECT_DIR} && dbt {{cmd}} --project-dir transformations --profiles-dir transformations"
+# dbt reads the warehouse location from DUCKDB_PATH, resolved from the active store config
+DBT = (f"cd {PROJECT_DIR} && export DUCKDB_PATH=$(PYTHONPATH=. python -c "
+       f"'from commerceflow.config import warehouse_path; print(warehouse_path())') && "
+       f"dbt {{cmd}} --project-dir transformations --profiles-dir transformations")
 
 
 def _ingest():
@@ -29,7 +33,7 @@ def _ingest():
 
     results = run_full_ingestion()
     if len(results) != 8:
-        raise RuntimeError(f"Expected 8 Olist tables, ingested {len(results)}: {list(results)}")
+        raise RuntimeError(f"Expected the 8 data-contract tables, got {len(results)}: {list(results)}")
 
 
 def _reconcile():

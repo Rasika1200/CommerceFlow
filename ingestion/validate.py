@@ -10,50 +10,27 @@ from typing import Any
 
 import pandas as pd
 
+from .adapters import load_contract
 from .logging_config import get_run_id, setup_logger
 
 logger = setup_logger("commerceflow.validate")
 
-# Define expected schemas for Olist tables
+_CONTRACT = load_contract()
+
+# Built from the data contract: required columns and primary keys per canonical table.
 TABLE_SCHEMAS = {
-    "olist_orders_dataset": {
-        "required_columns": ["order_id", "customer_id", "order_status", "order_purchase_timestamp"],
-        "primary_key": "order_id",
-        "timestamp_cols": ["order_purchase_timestamp", "order_approved_at", "order_delivered_carrier_date", "order_delivered_customer_date", "order_estimated_delivery_date"]
-    },
-    "olist_order_items_dataset": {
-        "required_columns": ["order_id", "order_item_id", "product_id", "seller_id", "price", "freight_value"],
-        "primary_key": ["order_id", "order_item_id"],
-        "numeric_cols": ["price", "freight_value"]
-    },
-    "olist_customers_dataset": {
-        "required_columns": ["customer_id", "customer_unique_id", "customer_zip_code_prefix", "customer_city", "customer_state"],
-        "primary_key": "customer_id"
-    },
-    "olist_products_dataset": {
-        "required_columns": ["product_id", "product_category_name"],
-        "primary_key": "product_id"
-    },
-    "olist_order_payments_dataset": {
-        "required_columns": ["order_id", "payment_sequential", "payment_type", "payment_value"],
-        "primary_key": ["order_id", "payment_sequential"],
-        "numeric_cols": ["payment_value"]
-    },
-    "olist_order_reviews_dataset": {
-        "required_columns": ["review_id", "order_id", "review_score"],
-        # Olist reuses review_id across orders (827 cases), so the grain is review x order
-        "primary_key": ["review_id", "order_id"],
-        "numeric_cols": ["review_score"]
-    },
-    "olist_sellers_dataset": {
-        "required_columns": ["seller_id", "seller_zip_code_prefix", "seller_city", "seller_state"],
-        "primary_key": "seller_id"
-    },
-    "product_category_name_translation": {
-        "required_columns": ["product_category_name", "product_category_name_english"],
-        "primary_key": "product_category_name"
+    name: {
+        "required_columns": [c for c, spec in t["columns"].items() if spec.get("required")],
+        "primary_key": t["primary_key"],
     }
+    for name, t in _CONTRACT["tables"].items()
 }
+# Business rules on top of the contract
+TABLE_SCHEMAS["order_items"]["numeric_cols"] = ["unit_price", "freight_value"]
+TABLE_SCHEMAS["order_items"]["positive_cols"] = ["quantity"]
+TABLE_SCHEMAS["payments"]["numeric_cols"] = ["amount"]
+TABLE_SCHEMAS["reviews"]["range_cols"] = {"score": (1, 5)}
+TABLE_SCHEMAS["orders"]["allowed_values"] = {"order_status": set(_CONTRACT["order_status_values"])}
 
 class DataValidator:
     """Validates raw dataframes against business constraints and schema rules."""
@@ -146,11 +123,32 @@ class DataValidator:
                     valid_mask &= ~neg_mask
                     rejection_reasons[neg_mask] += f"Negative value in '{num_col}'; "
 
+        for col in schema.get("positive_cols", []):
+            if col in df.columns:
+                bad = df[col].notna() & (df[col] <= 0)
+                if bad.any():
+                    valid_mask &= ~bad
+                    rejection_reasons[bad] += f"Non-positive value in '{col}'; "
+
+        for col, (lo, hi) in schema.get("range_cols", {}).items():
+            if col in df.columns:
+                bad = df[col].notna() & ~df[col].between(lo, hi)
+                if bad.any():
+                    valid_mask &= ~bad
+                    rejection_reasons[bad] += f"'{col}' outside {lo}-{hi}; "
+
+        for col, allowed in schema.get("allowed_values", {}).items():
+            if col in df.columns:
+                bad = ~df[col].isin(allowed)
+                if bad.any():
+                    valid_mask &= ~bad
+                    rejection_reasons[bad] += f"'{col}' not in the contract vocabulary; "
+
         # 4. Timestamp Logic Check (order delivery >= order purchase)
-        if table_name == "olist_orders_dataset":
-            if "order_purchase_timestamp" in df.columns and "order_delivered_customer_date" in df.columns:
-                p_dt = pd.to_datetime(df["order_purchase_timestamp"], errors="coerce")
-                d_dt = pd.to_datetime(df["order_delivered_customer_date"], errors="coerce")
+        if table_name == "orders":
+            if "purchased_at" in df.columns and "delivered_at" in df.columns:
+                p_dt = pd.to_datetime(df["purchased_at"], errors="coerce")
+                d_dt = pd.to_datetime(df["delivered_at"], errors="coerce")
                 invalid_dates = (d_dt.notnull()) & (d_dt < p_dt)
                 if invalid_dates.any():
                     valid_mask &= ~invalid_dates
@@ -175,6 +173,11 @@ class DataValidator:
         else:
             metrics["passed_checks"].append("data_integrity_check")
 
+        reasons = {}
+        for text in rejection_reasons[~valid_mask]:
+            for reason in filter(None, (r.strip() for r in text.split(";"))):
+                reasons[reason] = reasons.get(reason, 0) + 1
+        metrics["rejection_reasons"] = reasons
         metrics["records_written"] = len(valid_df)
         metrics["records_rejected"] = len(quarantined_df)
 

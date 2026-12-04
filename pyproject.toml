@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "commerceflow"
-version = "4.1.0"
-description = "CommerceFlow: e-commerce analytics and ML platform on the real Olist dataset (Python, dbt, DuckDB, Airflow, XGBoost, MLflow, FastAPI, Streamlit)"
+version = "5.0.0"
+description = "CommerceFlow: bring-your-own-data e-commerce analytics and ML accelerator (data contract + SQL adapters, dbt, DuckDB/Snowflake, Airflow, XGBoost, MLflow, FastAPI, Streamlit)"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Rasika Nilatkar" }]
@@ -23,6 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 bigquery = ["dbt-bigquery>=1.8.0"]
+datasets = ["pyreadr>=0.5"]
 snowflake = ["dbt-snowflake>=1.8.0", "snowflake-connector-python[pandas]>=3.10"]
 ml = [
     "scikit-learn>=1.4",
@@ -39,7 +40,7 @@ ml = [
 dev = ["pytest>=8.0.0", "pytest-cov>=4.1.0", "ruff>=0.4.0"]
 
 [tool.setuptools]
-packages = ["ingestion", "orchestration", "dashboard", "dashboard.components", "ml", "api", "scripts"]
+packages = ["commerceflow", "ingestion", "orchestration", "dashboard", "dashboard.components", "ml", "api", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

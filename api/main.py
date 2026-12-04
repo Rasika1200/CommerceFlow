@@ -19,19 +19,22 @@ import xgboost as xgb
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from commerceflow.config import load_config, warehouse_path
 from ml.features import prepare
 
-MODEL_DIR = os.getenv("LATE_MODEL_DIR", "./models/late_delivery")
-DUCKDB_PATH = os.getenv("DUCKDB_PATH", "./data/commerceflow.duckdb")
+CFG = load_config()
+MODEL_DIR = os.getenv("LATE_MODEL_DIR", CFG.late_model_dir)
 
 app = FastAPI(title="CommerceFlow scoring API", version="1.0.0",
-              description="Late-delivery risk and customer value models trained on the Olist marts.")
+              description=f"Late-delivery risk and customer value models for {CFG.name}.")
 
 
 @lru_cache(maxsize=1)
 def load_model():
     with open(f"{MODEL_DIR}/metadata.json") as f:
         meta = json.load(f)
+    if meta.get("status") == "skipped":
+        return None, meta
     if meta["kind"] == "xgb":
         model = xgb.XGBClassifier()
         model.load_model(f"{MODEL_DIR}/model.json")
@@ -41,8 +44,15 @@ def load_model():
     return model, meta
 
 
-def score_frame(df: pd.DataFrame) -> list[float]:
+def require_model():
     model, meta = load_model()
+    if model is None:
+        raise HTTPException(503, f"No late-delivery model for this store: {meta['reason']}")
+    return model, meta
+
+
+def score_frame(df: pd.DataFrame) -> list[float]:
+    model, meta = require_model()
     X = prepare(df, meta["categories"])[meta["features"]]
     if meta["kind"] == "logreg":
         X = X.astype({c: "object" for c in meta.get("categorical", []) if c in X})
@@ -60,7 +70,7 @@ def risk_response(p: float) -> dict:
 
 
 def query(sql: str, params: list) -> pd.DataFrame:
-    with duckdb.connect(DUCKDB_PATH, read_only=True) as conn:
+    with duckdb.connect(warehouse_path(), read_only=True) as conn:
         return conn.execute(sql, params).df()
 
 
@@ -103,9 +113,11 @@ class OrderFeatures(BaseModel):
 
 @app.get("/health")
 def health():
-    _, meta = load_model()
-    return {"status": "ok", "model": meta["model_name"], "test_metrics": meta["test"][meta["model_name"]],
-            "warehouse": os.path.exists(DUCKDB_PATH)}
+    model, meta = load_model()
+    late = ({"status": "trained", "model": meta["model_name"], "test_metrics": meta["test"][meta["model_name"]]}
+            if model is not None else {"status": "skipped", "reason": meta["reason"]})
+    return {"status": "ok", "store": CFG.name, "late_delivery_model": late,
+            "warehouse": os.path.exists(warehouse_path())}
 
 
 @app.post("/predict/late-delivery")
@@ -126,6 +138,11 @@ def order_late_risk(order_id: str):
     return out
 
 
+def _num(v):
+    """CLV columns are NULL when a store's data cannot support CLV."""
+    return None if pd.isna(v) else float(v)
+
+
 @app.get("/customers/{customer_unique_id}")
 def customer_value(customer_unique_id: str):
     df = query("SELECT * FROM ml_outputs.customer_segments WHERE customer_unique_id = ?", [customer_unique_id])
@@ -135,6 +152,6 @@ def customer_value(customer_unique_id: str):
     return {
         "customer_unique_id": customer_unique_id, "segment": r.segment,
         "orders": int(r.frequency), "total_spend": float(r.monetary), "recency_days": int(r.recency_days),
-        "probability_active": float(r.p_alive), "expected_purchases_next_12m": float(r.pred_purchases_365d),
-        "clv_12m": float(r.clv_12m),
+        "probability_active": _num(r.p_alive), "expected_purchases_next_12m": _num(r.pred_purchases_365d),
+        "clv_12m": _num(r.clv_12m),
     }

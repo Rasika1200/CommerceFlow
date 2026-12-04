@@ -106,3 +106,7 @@ mlflow.db
 mlruns/
 mlartifacts/
 /models/
+
+# 12. Per-store build outputs and downloaded source datasets
+artifacts/
+data/sources/

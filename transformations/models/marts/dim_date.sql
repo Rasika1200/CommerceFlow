@@ -1,9 +1,10 @@
 -- Calendar dimension spanning the full order history (derived from the data,
--- padded to whole years so estimated delivery dates also resolve).
+-- padded to whole years so estimated delivery dates also resolve; stores without
+-- promised dates use the last purchase date).
 WITH bounds AS (
     SELECT
         cast(date_trunc('year', min(order_purchase_at)) as date) AS start_day,
-        cast({{ dbt.dateadd('day', -1, dbt.dateadd('year', 1, "date_trunc('year', max(order_estimated_delivery_at))")) }} as date) AS end_day
+        cast({{ dbt.dateadd('day', -1, dbt.dateadd('year', 1, "date_trunc('year', coalesce(max(order_estimated_delivery_at), max(order_purchase_at)))")) }} as date) AS end_day
     FROM {{ ref('stg_orders') }}
 ),
 date_range AS (

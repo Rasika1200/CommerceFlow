@@ -1,0 +1,15 @@
+# Olist: Brazilian multi-seller marketplace, ~100k orders, Sep 2016 to Oct 2018.
+name: Olist (Brazilian marketplace)
+slug: olist
+currency: {code: BRL, symbol: "R$"}
+source:
+  adapter: adapters/olist.yml
+  path: ./data/raw
+warehouse:
+  duckdb_path: ./data/commerceflow.duckdb
+artifacts_dir: ./artifacts/olist
+ml:
+  late_delivery:
+    # Pinned so published results are reproducible; omit to split by time automatically
+    test_start: "2018-04-01"
+    cv_folds: [["2017-10-01", "2018-01-01"], ["2018-01-01", "2018-04-01"]]

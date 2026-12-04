@@ -12,18 +12,20 @@ import time
 from datetime import UTC, datetime
 from typing import Any
 
+from commerceflow.config import load_config
 from ingestion.logging_config import get_run_id, setup_logger
 from ingestion.run_ingestion import run_full_ingestion
 
 logger = setup_logger("commerceflow.orchestrator")
 
-METRICS_HISTORY_PATH = "./data/processed/metrics_history.json"
 
 class PipelineOrchestrator:
     """Orchestrates end-to-end data pipeline tasks and publishes observability metrics."""
 
-    def __init__(self, metrics_file: str = METRICS_HISTORY_PATH):
-        self.metrics_file = metrics_file
+    def __init__(self, metrics_file: str | None = None):
+        cfg = load_config()
+        self.store = cfg.name
+        self.metrics_file = metrics_file or os.path.join(cfg.artifacts_dir, "metrics_history.json")
         os.makedirs(os.path.dirname(self.metrics_file), exist_ok=True)
 
     def run_pipeline(self, is_incremental: bool = False) -> dict[str, Any]:
@@ -34,6 +36,7 @@ class PipelineOrchestrator:
 
         pipeline_metrics = {
             "run_id": run_id,
+            "store": self.store,
             "started_at": datetime.now(UTC).isoformat(),
             "status": "RUNNING",
             "is_incremental": is_incremental,

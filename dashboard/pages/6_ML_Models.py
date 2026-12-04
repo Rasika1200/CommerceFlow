@@ -15,13 +15,15 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from dashboard.components.db import run_query
+from dashboard.components.db import run_query, store
 
 st.set_page_config(page_title="ML Models | CommerceFlow", layout="wide")
 st.title("ML models")
 
-LATE_META = os.path.join(ROOT_DIR, "models", "late_delivery", "metadata.json")
-CV_SUMMARY = os.path.join(ROOT_DIR, "models", "customer_value", "summary.json")
+cfg = store()
+LATE_META = os.path.join(cfg.late_model_dir, "metadata.json")
+CV_SUMMARY = os.path.join(cfg.customer_value_dir, "summary.json")
+st.caption(f"Store: {cfg.name}")
 
 # ---------------------------------------------------------------- late delivery
 st.header("Late-delivery risk")
@@ -30,6 +32,9 @@ if not os.path.exists(LATE_META):
 else:
     with open(LATE_META) as f:
         meta = json.load(f)
+if os.path.exists(LATE_META) and meta.get("status") == "skipped":
+    st.warning(f"Not trained for this store: {meta['reason']}.")
+elif os.path.exists(LATE_META):
     name = meta["model_name"]
     st.caption(
         f"Selected by rolling-origin cross-validation: **{name}**. Scored once on orders "
@@ -52,13 +57,20 @@ else:
         cv = pd.DataFrame(meta["cv"]).T.sort_values("roc_auc", ascending=False)
         st.dataframe(cv, width="stretch")
     with right:
-        shap_png = os.path.join(ROOT_DIR, "models", "late_delivery", "shap_summary.png")
+        shap_png = os.path.join(cfg.late_model_dir, "shap_summary.png")
         if os.path.exists(shap_png):
             st.subheader("What drives the risk (SHAP)")
             st.image(shap_png)
 
 # ---------------------------------------------------------------- customer value
 st.header("Customer segments and lifetime value")
+cv_status = {}
+if os.path.exists(CV_SUMMARY):
+    with open(CV_SUMMARY) as f:
+        cv_status = json.load(f)
+if cv_status.get("status") == "skipped":
+    st.warning(f"Customer segmentation not run for this store: {cv_status['reason']}.")
+    st.stop()
 seg = run_query("""
     SELECT segment, count(*) AS customers, round(avg(monetary), 2) AS avg_spend,
            round(avg(pred_purchases_365d), 4) AS expected_purchases_12m, round(sum(clv_12m), 0) AS clv_12m_total,
@@ -76,7 +88,12 @@ else:
                         width="stretch")
     if os.path.exists(CV_SUMMARY):
         with open(CV_SUMMARY) as f:
-            val = json.load(f)["bgnbd_validation"]
+            val = json.load(f).get("bgnbd_validation", {})
+    else:
+        val = {}
+    if val.get("status") == "skipped":
+        st.warning(f"Lifetime value not modeled for this store: {val['reason']}. Segments are still shown.")
+    elif val:
         st.caption(
             f"BG/NBD validated out of time: fit on orders to {val['calibration_end']}, it predicted "
             f"{val['predicted_holdout_repeat_purchases']:.0f} repeat purchases over the next {val['holdout_days']} days "

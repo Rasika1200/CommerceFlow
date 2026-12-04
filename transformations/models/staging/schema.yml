@@ -1,17 +1,19 @@
 version: 2
 
+# Raw tables follow the CommerceFlow data contract (contract/contract.yml): every store's
+# adapter maps its exports onto these names, so the models below are store-agnostic.
 sources:
   - name: raw_data
     schema: raw
     tables:
-      - name: olist_orders_dataset
-      - name: olist_order_items_dataset
-      - name: olist_customers_dataset
-      - name: olist_products_dataset
-      - name: olist_order_payments_dataset
-      - name: olist_order_reviews_dataset
-      - name: olist_sellers_dataset
-      - name: product_category_name_translation
+      - name: orders
+      - name: order_items
+      - name: customers
+      - name: products
+      - name: sellers
+      - name: payments
+      - name: reviews
+      - name: category_translations
 
 models:
   - name: stg_orders

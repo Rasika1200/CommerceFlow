@@ -7,7 +7,7 @@ trans AS (
 item_stats AS (
     SELECT
         product_id,
-        count(order_item_key) as total_units_sold,
+        sum(quantity) as total_units_sold,
         sum(item_price) as total_revenue_generated
     FROM {{ ref('stg_order_items') }}
     GROUP BY product_id

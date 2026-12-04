@@ -4,7 +4,7 @@ WITH sellers AS (
 seller_stats AS (
     SELECT
         seller_id,
-        count(order_item_key) as total_items_sold,
+        sum(quantity) as total_items_sold,
         sum(item_price) as total_sales_volume
     FROM {{ ref('stg_order_items') }}
     GROUP BY seller_id

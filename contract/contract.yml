@@ -1,0 +1,111 @@
+# CommerceFlow data contract.
+#
+# Every store's data is mapped (by an adapter in adapters/) onto these canonical tables.
+# Everything downstream (validation, dbt models, tests, dashboard, ML) reads only these
+# names, so supporting a new store means writing a mapping, not changing code.
+#
+# Table "presence":
+#   required  - the adapter must provide it
+#   derived   - if the adapter omits it, CommerceFlow builds it from other tables
+#   optional  - if omitted, an empty table is created and the features that need it are
+#               switched off (see the capability report after each run)
+# Column "required: true" means the adapter must map it; other columns may be omitted
+# and are filled with NULL or the given default.
+#
+# order_status uses a fixed vocabulary; map your platform's statuses onto it:
+#   delivered  = completed / fulfilled sale (counts toward revenue)
+#   shipped, invoiced, processing, approved, created = in progress
+#   canceled, unavailable = not a sale
+
+version: 1
+
+order_status_values: [delivered, shipped, canceled, unavailable, invoiced, processing, created, approved]
+
+tables:
+  orders:
+    presence: required
+    primary_key: [order_id]
+    columns:
+      order_id: {type: varchar, required: true}
+      customer_id: {type: varchar, required: true, description: "Customer reference as stored on the order"}
+      order_status: {type: varchar, required: true, description: "One of order_status_values"}
+      purchased_at: {type: timestamp, required: true}
+      approved_at: {type: timestamp}
+      shipped_at: {type: timestamp, description: "Handed to the carrier"}
+      delivered_at: {type: timestamp, description: "Received by the customer"}
+      estimated_delivery_at: {type: timestamp, description: "Delivery date promised to the customer"}
+
+  order_items:
+    presence: required
+    primary_key: [order_id, order_item_id]
+    columns:
+      order_id: {type: varchar, required: true}
+      order_item_id: {type: integer, required: true, description: "Line number within the order"}
+      product_id: {type: varchar, required: true}
+      seller_id: {type: varchar, default: "store", description: "Marketplace seller or vendor; single-seller stores can omit it"}
+      quantity: {type: integer, default: 1}
+      unit_price: {type: double, required: true}
+      freight_value: {type: double, default: 0, description: "Shipping charged for this line"}
+      shipping_limit_at: {type: timestamp}
+
+  customers:
+    presence: derived      # from orders: one customer per customer_id
+    primary_key: [customer_id]
+    columns:
+      customer_id: {type: varchar, required: true}
+      customer_unique_id: {type: varchar, required: true, description: "The person; equals customer_id unless the platform issues one id per order"}
+      zip_code_prefix: {type: varchar}
+      city: {type: varchar}
+      state: {type: varchar, description: "State, region or country"}
+
+  products:
+    presence: derived      # from order_items: one product per product_id
+    primary_key: [product_id]
+    columns:
+      product_id: {type: varchar, required: true}
+      category: {type: varchar}
+      name_length: {type: integer}
+      description_length: {type: integer}
+      photos_qty: {type: integer}
+      weight_g: {type: double}
+      length_cm: {type: double}
+      height_cm: {type: double}
+      width_cm: {type: double}
+
+  sellers:
+    presence: derived      # from order_items: one seller per seller_id
+    primary_key: [seller_id]
+    columns:
+      seller_id: {type: varchar, required: true}
+      zip_code_prefix: {type: varchar}
+      city: {type: varchar}
+      state: {type: varchar}
+
+  payments:
+    presence: derived      # from order_items: one payment per order = items + freight
+    primary_key: [order_id, payment_sequential]
+    columns:
+      order_id: {type: varchar, required: true}
+      payment_sequential: {type: integer, default: 1}
+      payment_type: {type: varchar, default: "not_defined"}
+      installments: {type: integer, default: 1}
+      amount: {type: double, required: true}
+
+  reviews:
+    presence: optional
+    primary_key: [review_id, order_id]
+    columns:
+      review_id: {type: varchar, required: true}
+      order_id: {type: varchar, required: true}
+      score: {type: integer, required: true, description: "1 to 5"}
+      title: {type: varchar}
+      comment: {type: varchar}
+      created_at: {type: timestamp}
+      answered_at: {type: timestamp}
+
+  category_translations:
+    presence: optional
+    primary_key: [category]
+    columns:
+      category: {type: varchar, required: true}
+      category_en: {type: varchar, required: true}

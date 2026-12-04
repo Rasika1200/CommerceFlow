@@ -1,0 +1,10 @@
+# UK online gift-ware retailer (many wholesale customers), Dec 2009 to Dec 2011.
+name: UK online gift retailer (Online Retail II)
+slug: online_retail_ii
+currency: {code: GBP, symbol: "£"}
+source:
+  adapter: adapters/online_retail_ii.yml
+  path: ./data/sources/online_retail_ii
+warehouse:
+  duckdb_path: ./data/online_retail_ii.duckdb
+artifacts_dir: ./artifacts/online_retail_ii

@@ -1,19 +1,23 @@
 # Data dictionary
 
-Source: [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (CC BY-NC-SA 4.0), Sep 2016 to Oct 2018.
+Mart row counts below are for the Olist store ([Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), CC BY-NC-SA 4.0, Sep 2016 to Oct 2018). Other stores produce the same tables.
 
-## Raw layer (`raw` schema)
+## Raw layer (`raw` schema): the data contract
 
-| Table | Rows | Grain / key |
-| :--- | ---: | :--- |
-| `olist_orders_dataset` | 99,441 | `order_id` |
-| `olist_order_items_dataset` | 112,650 | (`order_id`, `order_item_id`) |
-| `olist_customers_dataset` | 99,441 | `customer_id` (one per order; person = `customer_unique_id`) |
-| `olist_products_dataset` | 32,951 | `product_id` |
-| `olist_order_payments_dataset` | 103,886 | (`order_id`, `payment_sequential`) |
-| `olist_order_reviews_dataset` | 100,000 | (`review_id`, `order_id`) |
-| `olist_sellers_dataset` | 3,095 | `seller_id` |
-| `product_category_name_translation` | 71 | `product_category_name` |
+Every store's adapter maps its exports onto these tables (full definition, types and
+defaults in `contract/contract.yml`; see [bring_your_own_data.md](bring_your_own_data.md)).
+Row counts are for Olist.
+
+| Table | Rows (Olist) | Grain / key | Required |
+| :--- | ---: | :--- | :--- |
+| `orders` | 99,441 | `order_id` | yes |
+| `order_items` | 112,650 | (`order_id`, `order_item_id`), with `quantity` | yes |
+| `customers` | 99,441 | `customer_id` (person = `customer_unique_id`) | derived if omitted |
+| `products` | 32,951 | `product_id` | derived if omitted |
+| `sellers` | 3,095 | `seller_id` | derived if omitted |
+| `payments` | 103,886 | (`order_id`, `payment_sequential`) | derived if omitted |
+| `reviews` | 100,000 | (`review_id`, `order_id`) | optional |
+| `category_translations` | 71 | `category` | optional |
 
 ## Marts (`marts` schema)
 
