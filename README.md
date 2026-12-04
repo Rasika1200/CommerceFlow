@@ -31,12 +31,12 @@ python -m commerceflow run   --config configs/my_store.yml                # ware
 
 | Same pipeline, two real stores | Olist (Brazil) | Online Retail II (UK) |
 | :-- | --: | --: |
-| Orders / lines | 99,441 / 112,650 | 44,876 / 805,620 |
-| Quarantined | 0 | 18,744 cancellation lines |
-| Repeat customers | 3.1% | 71.3% |
+| Orders / lines | 99,441 / 112,650 | 44,876 / 803,411 |
+| Quarantined | 0 | 18,332 cancellation lines |
+| Repeat customers | 3.0% | 72.4% |
 | dbt tests | 57 pass | 57 pass |
 | Late-delivery model | trained, 2.3x lift | refused: no delivery dates |
-| CLV check (predicted vs actual repeat purchases) | 813 vs 700 | 6,882 vs 7,177 |
+| CLV check (predicted vs actual repeat purchases) | 813 vs 700 | 6,863 vs 7,150 |
 
 Guide: [docs/bring_your_own_data.md](docs/bring_your_own_data.md).
 
@@ -48,7 +48,7 @@ Guide: [docs/bring_your_own_data.md](docs/bring_your_own_data.md).
 | Delivered revenue (payments) | R$ 15.4M |
 | Average order value | R$ 159.85 |
 | On-time delivery rate | 93.2% (median delivery: 10 days) |
-| Repeat-customer rate | 3.1% of 96,096 customers |
+| Repeat-customer rate (2+ completed orders) | 3.0% of 93,358 buyers |
 | **Avg review: on-time vs late delivery** | **4.28 vs 2.26 stars** |
 
 Late deliveries are the strongest single signal in the data: they nearly halve the average review score, and only about 3% of customers ever buy again. The ML layer models both.

@@ -9,6 +9,10 @@
 #   - 243,007 lines have no Customer ID (guest checkouts). They cannot be tied to a person,
 #     so they are left out here; revenue figures therefore cover identified customers only.
 #   - Country is the only customer location; it goes into the contract's `state` (region) column.
+#   - StockCodes that are not merchandise: postage (POST, DOT, C2) becomes freight on the
+#     invoice's first product line; adjustments, fees, charity, samples and test entries
+#     (ADJUST*, BANK CHARGES, AMAZONFEE, D, B, CRUK, S, PADS, TEST*) are not sales and are
+#     left out. M ("manual") lines are real sales keyed in by hand and stay as a product.
 name: online_retail_ii
 description: UCI Online Retail II, UK gift-ware retailer, Dec 2009 to Dec 2011
 
@@ -25,12 +29,26 @@ tables:
 
   order_items:
     sql: |
-      SELECT Invoice AS order_id,
-             row_number() OVER (PARTITION BY Invoice ORDER BY StockCode, Quantity, Price, Description)
-               AS order_item_id,
-             StockCode AS product_id, Quantity AS quantity, Price AS unit_price
-      FROM src('online_retail_ii.csv')
-      WHERE CustomerID IS NOT NULL
+      WITH lines AS (
+        SELECT Invoice, StockCode, Description, CAST(Quantity AS BIGINT) AS qty, CAST(Price AS DOUBLE) AS price,
+               CASE WHEN StockCode IN ('POST', 'DOT', 'C2') THEN 'postage'
+                    WHEN StockCode LIKE 'ADJUST%' OR StockCode LIKE 'TEST%'
+                      OR StockCode IN ('BANK CHARGES', 'AMAZONFEE', 'D', 'B', 'CRUK', 'S', 'PADS') THEN 'non_sale'
+                    ELSE 'product' END AS kind
+        FROM src('online_retail_ii.csv')
+        WHERE CustomerID IS NOT NULL
+      ),
+      postage AS (
+        SELECT Invoice, sum(qty * price) AS freight FROM lines WHERE kind = 'postage' GROUP BY Invoice
+      ),
+      products AS (
+        SELECT *, row_number() OVER (PARTITION BY Invoice ORDER BY StockCode, qty, price, Description) AS line_no
+        FROM lines WHERE kind = 'product'
+      )
+      SELECT p.Invoice AS order_id, p.line_no AS order_item_id, p.StockCode AS product_id,
+             p.qty AS quantity, p.price AS unit_price,
+             CASE WHEN p.line_no = 1 THEN coalesce(greatest(f.freight, 0), 0) ELSE 0 END AS freight_value
+      FROM products p LEFT JOIN postage f USING (Invoice)
 
   customers:
     sql: |

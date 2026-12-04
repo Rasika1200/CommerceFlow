@@ -92,7 +92,7 @@ No numbers are made up to fill the gap.
 | Adapter | Source | Notes |
 | :-- | :-- | :-- |
 | `adapters/olist.yml` | Olist Kaggle export, 9 CSVs | every feature on |
-| `adapters/online_retail_ii.yml` | UCI Online Retail II, one CSV of invoice lines | no delivery dates or reviews; cancellations quarantined; guest lines excluded |
+| `adapters/online_retail_ii.yml` | UCI Online Retail II, one CSV of invoice lines | no delivery dates or reviews; cancellations quarantined; guest lines excluded; postage codes become freight; fees, adjustments and test codes are not sales |
 | `adapters/shopify_orders_export.yml` | Shopify admin "Export orders" CSV | emails hashed; order-level fields read from each order's first row; tested on a fixture in Shopify's 71-column format |
 
 ## Results on two real stores
@@ -102,14 +102,14 @@ Same code, same dbt models and tests; only the adapter differs.
 | | Olist (Brazil marketplace) | Online Retail II (UK gift-ware) |
 | :-- | --: | --: |
 | Adapter | 9 files, 8 tables mapped | 1 file, 3 tables mapped, 3 derived |
-| Orders / order lines | 99,441 / 112,650 | 44,876 / 805,620 |
-| Rows quarantined | 0 | 18,744 cancellation lines |
-| Completed revenue | R$ 15.42M | £ 17.74M |
-| Repeat customers | 3.1% | 71.3% |
+| Orders / order lines | 99,441 / 112,650 | 44,876 / 803,411 |
+| Rows quarantined | 0 | 18,332 cancellation lines |
+| Completed revenue | R$ 15.42M | £ 17.72M |
+| Repeat customers (2+ completed orders) | 3.0% | 72.4% |
 | dbt tests | 57 pass | 57 pass |
 | Late-delivery model | trained (test ROC-AUC 0.64, 2.3x lift) | refused: no delivery dates |
-| CLV out-of-time check | 813 predicted vs 700 actual repeat purchases | 6,882 predicted vs 7,177 actual |
-| CLV top-decile return rate | 2.4% vs 1.0% | 95.5% vs 45.1% |
+| CLV out-of-time check | 813 predicted vs 700 actual repeat purchases | 6,863 predicted vs 7,150 actual |
+| CLV top-decile return rate | 2.4% vs 1.0% | 95.2% vs 45.2% |
 
 The contrast is the point: CLV is weak on Olist because almost nobody buys twice, and
 strong on the UK retailer, whose customers return. The same validated model reports both
