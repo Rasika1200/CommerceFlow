@@ -28,9 +28,10 @@ st.subheader("🔁 Repeat Purchase Performance")
 repeat_sql = """
 SELECT
     count(distinct customer_unique_id) as total_customers,
-    count(case when total_orders_placed > 1 then customer_unique_id end) as repeat_customers,
+    count(case when total_delivered_orders > 1 then customer_unique_id end) as repeat_customers,
     avg(total_lifetime_spend) as overall_avg_ltv
-FROM main_marts.dim_customers;
+FROM main_marts.dim_customers
+WHERE total_delivered_orders > 0;   -- customers with at least one completed order
 """
 df_rep = run_query(repeat_sql)
 

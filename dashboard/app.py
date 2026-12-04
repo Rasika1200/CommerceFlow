@@ -26,7 +26,8 @@ kpi = run_query("""
     SELECT
         count(*) AS orders,
         count(*) FILTER (WHERE order_status = 'delivered') AS delivered,
-        min(order_purchase_at)::date AS first_order, max(order_purchase_at)::date AS last_order,
+        strftime(min(order_purchase_at), '%Y-%m-%d') AS first_order,
+        strftime(max(order_purchase_at), '%Y-%m-%d') AS last_order,
         sum(total_payment_amount) FILTER (WHERE order_status = 'delivered') AS revenue,
         avg(total_payment_amount) FILTER (WHERE order_status = 'delivered') AS aov,
         avg(is_on_time_delivery::INT) FILTER (
@@ -35,9 +36,11 @@ kpi = run_query("""
     FROM main_marts.fact_orders
 """)
 cust = run_query("""
+    -- repeat = 2+ completed orders, among customers with at least one completed order
     SELECT count(*) AS customers,
-           avg((total_orders_placed > 1)::INT) AS repeat_rate
+           avg((total_delivered_orders > 1)::INT) AS repeat_rate
     FROM main_marts.dim_customers
+    WHERE total_delivered_orders > 0
 """)
 
 if not kpi.empty and not cust.empty and kpi.iloc[0].orders:
@@ -50,7 +53,8 @@ if not kpi.empty and not cust.empty and kpi.iloc[0].orders:
     cols[2].metric("Avg order value", f"{sym} {k.aov:,.2f}")
     cols[3].metric("On-time delivery", f"{k.on_time_rate:.1%}" if capability("delivery_performance") else "n/a",
                    help=None if capability("delivery_performance") else "No delivery dates in this store's data")
-    cols[4].metric("Repeat customers", f"{c.repeat_rate:.1%}", help=f"of {int(c.customers):,} unique customers")
+    cols[4].metric("Repeat customers", f"{c.repeat_rate:.1%}",
+                   help=f"Customers with 2+ completed orders, of {int(c.customers):,} who completed at least one")
 
     left, right = st.columns([2, 3])
     with left:
@@ -74,6 +78,8 @@ if not kpi.empty and not cust.empty and kpi.iloc[0].orders:
                        round(total_revenue_generated, 2) AS revenue
                 FROM main_marts.dim_products ORDER BY total_revenue_generated DESC NULLS LAST LIMIT 10
             """)
+            if (top["category"] == "n/a").all():
+                top = top.drop(columns="category")       # this store has no product categories
             st.dataframe(top, width="stretch", hide_index=True)
     with right:
         trend = run_query("""
@@ -83,6 +89,9 @@ if not kpi.empty and not cust.empty and kpi.iloc[0].orders:
             GROUP BY 1 ORDER BY 1
         """)
         st.plotly_chart(px.line(trend, x="year_month", y="orders", title="Monthly orders"), width="stretch")
+        last_day = kpi.iloc[0].last_order
+        if last_day and not last_day.endswith(("-28", "-29", "-30", "-31")):
+            st.caption(f"The last month is partial: the data ends on {last_day}.")
 
     report = quality_report()
     if report:

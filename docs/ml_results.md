@@ -85,3 +85,24 @@ names say so.
 `POST /predict/late-delivery`, `GET /orders/{order_id}/late-risk`,
 `GET /customers/{customer_unique_id}`. Tests in `tests/integration/test_api.py` include a
 check that a tighter promise gives a higher risk score.
+
+
+## Decision layer: which orders to act on (`ml/decision_policy.py`)
+
+Each day a policy flags the riskiest share of that day's orders; policies are compared on the untouched test period (2018-04-01 to 2018-09-03, 32,552 orders, 5.6% late).
+
+| Daily capacity | Model: late orders reached | One-feature rule | Untargeted |
+| :-- | :-- | :-- | :-- |
+| 5% | 12.3% | 11.0% | 5.2% |
+| 10% | 22.3% | 19.1% | 10.2% |
+| 20% | 37.0% | 34.4% | 20.2% |
+| 30% | 47.2% | 49.6% | 30.2% |
+
+The model reaches more late orders than the rule at 24 of 30 capacities (3% to 26%); the rule ties or wins at the extremes.
+
+Measured with 95% confidence intervals on all delivered orders:
+
+- 1-star review rate: 54.1% late vs 6.8% on time, difference 47.3 points (CI 46.1 to 48.5).
+- 180-day repurchase after a first order: 2.62% late vs 3.14% on time, difference -0.52 points (CI -1.05 to +0.01). Not significant, so no lost repeat revenue is counted.
+
+Intervention success rate, cost and the value of an avoided 1-star review cannot be measured from this data; the site exposes them as inputs. At default assumptions (25% success, R$60 per avoided 1-star review) the break-even cost per intervention is about R$0.87 at 10% capacity and never above R$1.09, so only near-free interventions pay off. These are associations, not causal effects.

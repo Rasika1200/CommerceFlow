@@ -10,6 +10,12 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-serving-009688)
 ![Snowflake](https://img.shields.io/badge/Snowflake-verified-29B5E8)
 
+### [Live site: rasika1200.github.io/CommerceFlow](https://rasika1200.github.io/CommerceFlow/)
+
+**A late delivery makes a 1-star review eight times more likely (54.1% vs 6.8%). Which orders should operations save first, and is it worth it?** The site answers that on 32,552 held-out orders: the late-delivery model reaches 22% of late orders at 10% daily capacity (vs 19% for a one-feature rule and 10% untargeted), and an interactive cost model shows the break-even cost per intervention (about R$0.87 at default assumptions), so the recommendation is to trigger near-free actions such as proactive delay messages, not carrier upgrades. Effects the data does not support (lost repeat purchases) are reported and not monetized.
+
+[![CommerceFlow site](docs/screenshots/site_home.png)](https://rasika1200.github.io/CommerceFlow/)
+
 A reusable e-commerce analytics accelerator: point it at a store's exports, write one SQL mapping file, and get a validated warehouse, a tested dbt star schema, a dashboard, and the ML models the data can support, plus a report of what is wrong with the data and which features it enables.
 
 It is built and proven on two real datasets with very different shapes, using the same code and the same 57 dbt tests: **Olist**, about 100k orders from a Brazilian marketplace (9 files, delivery dates, reviews), and **UCI Online Retail II**, 1M invoice lines from a UK retailer (1 file, no delivery data, cancellations). A Shopify adapter is included and tested against Shopify's real export format.
@@ -31,12 +37,12 @@ python -m commerceflow run   --config configs/my_store.yml                # ware
 
 | Same pipeline, two real stores | Olist (Brazil) | Online Retail II (UK) |
 | :-- | --: | --: |
-| Orders / lines | 99,441 / 112,650 | 44,876 / 805,620 |
-| Quarantined | 0 | 18,744 cancellation lines |
-| Repeat customers | 3.1% | 71.3% |
+| Orders / lines | 99,441 / 112,650 | 44,876 / 803,411 |
+| Quarantined | 0 | 18,332 cancellation lines |
+| Repeat customers | 3.0% | 72.4% |
 | dbt tests | 57 pass | 57 pass |
 | Late-delivery model | trained, 2.3x lift | refused: no delivery dates |
-| CLV check (predicted vs actual repeat purchases) | 813 vs 700 | 6,882 vs 7,177 |
+| CLV check (predicted vs actual repeat purchases) | 813 vs 700 | 6,863 vs 7,150 |
 
 Guide: [docs/bring_your_own_data.md](docs/bring_your_own_data.md).
 
@@ -48,7 +54,7 @@ Guide: [docs/bring_your_own_data.md](docs/bring_your_own_data.md).
 | Delivered revenue (payments) | R$ 15.4M |
 | Average order value | R$ 159.85 |
 | On-time delivery rate | 93.2% (median delivery: 10 days) |
-| Repeat-customer rate | 3.1% of 96,096 customers |
+| Repeat-customer rate (2+ completed orders) | 3.0% of 93,358 buyers |
 | **Avg review: on-time vs late delivery** | **4.28 vs 2.26 stars** |
 
 Late deliveries are the strongest single signal in the data: they nearly halve the average review score, and only about 3% of customers ever buy again. The ML layer models both.
