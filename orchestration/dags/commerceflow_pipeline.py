@@ -2,7 +2,7 @@
 Apache Airflow 3 DAG for the CommerceFlow pipeline.
 
     ingest_and_validate -> dbt_staging -> dbt_marts -> dbt_snapshot -> dbt_test -> reconcile
-        -> [train_late_delivery_model, score_customer_value]
+        -> [train_late_delivery_model -> decision_analysis, score_customer_value]
 
 Each stage is its own task, so a failure (for example a dbt test) stops downstream
 work and can be retried in isolation. Runs daily at 02:00 UTC.
@@ -73,4 +73,10 @@ with DAG(
         bash_command=f"cd {PROJECT_DIR} && PYTHONPATH=. python ml/customer_value.py",
     )
 
+    decision = BashOperator(
+        task_id="decision_analysis",
+        bash_command=f"cd {PROJECT_DIR} && PYTHONPATH=. python ml/decision_policy.py",
+    )
+
     ingest >> staging >> marts >> snapshot >> test >> reconcile >> [train_late, customer_value]
+    train_late >> decision

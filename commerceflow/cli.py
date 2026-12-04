@@ -60,6 +60,7 @@ def cmd_run(args) -> int:
     if not args.skip_ml:
         _run([sys.executable, "ml/train_late_delivery.py"])
         _run([sys.executable, "ml/customer_value.py"])
+        _run([sys.executable, "ml/decision_policy.py"])
     print(f"\nDone. Data-quality report: {cfg.quality_report_path.replace('.json', '.md')}")
     print(f"Dashboard: COMMERCEFLOW_CONFIG={args.config} streamlit run dashboard/app.py")
     return 0

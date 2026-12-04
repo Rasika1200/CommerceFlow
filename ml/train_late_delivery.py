@@ -229,6 +229,11 @@ def main():
             meta.update(features=spec["numeric"] + spec["categorical"])
             mlflow.sklearn.log_model(model, name="model", registered_model_name=f"{cfg.slug}_late_delivery_risk")
 
+        # Per-order test-period scores, used by the decision analysis (ml/decision_policy.py)
+        pd.DataFrame({
+            "order_id": test["order_id"].to_numpy(), "order_purchase_at": test["order_purchase_at"].to_numpy(),
+            "is_late": y_te, "model_score": p_te, "rule_score": rule_score(test),
+        }).to_parquet(f"{MODEL_DIR}/test_predictions.parquet", index=False)
         with open(f"{MODEL_DIR}/metadata.json", "w") as f:
             json.dump(meta, f, indent=2, default=float)
         mlflow.log_artifact(f"{MODEL_DIR}/metadata.json")

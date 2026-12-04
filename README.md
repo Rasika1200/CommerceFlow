@@ -10,6 +10,12 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-serving-009688)
 ![Snowflake](https://img.shields.io/badge/Snowflake-verified-29B5E8)
 
+### [Live site: rasika1200.github.io/CommerceFlow](https://rasika1200.github.io/CommerceFlow/)
+
+**A late delivery makes a 1-star review eight times more likely (54.1% vs 6.8%). Which orders should operations save first, and is it worth it?** The site answers that on 32,552 held-out orders: the late-delivery model reaches 22% of late orders at 10% daily capacity (vs 19% for a one-feature rule and 10% untargeted), and an interactive cost model shows the break-even cost per intervention (about R$0.87 at default assumptions), so the recommendation is to trigger near-free actions such as proactive delay messages, not carrier upgrades. Effects the data does not support (lost repeat purchases) are reported and not monetized.
+
+[![CommerceFlow site](docs/screenshots/site_home.png)](https://rasika1200.github.io/CommerceFlow/)
+
 A reusable e-commerce analytics accelerator: point it at a store's exports, write one SQL mapping file, and get a validated warehouse, a tested dbt star schema, a dashboard, and the ML models the data can support, plus a report of what is wrong with the data and which features it enables.
 
 It is built and proven on two real datasets with very different shapes, using the same code and the same 57 dbt tests: **Olist**, about 100k orders from a Brazilian marketplace (9 files, delivery dates, reviews), and **UCI Online Retail II**, 1M invoice lines from a UK retailer (1 file, no delivery data, cancellations). A Shopify adapter is included and tested against Shopify's real export format.

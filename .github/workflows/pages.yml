@@ -1,0 +1,72 @@
+name: Site
+
+# Rebuilds the analysis on real data and publishes the Observable Framework site to
+# GitHub Pages. Every number on the site comes from this run, not from committed files.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "False"
+      PYTHONPATH: .
+      OBSERVABLE_TELEMETRY_DISABLE: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install
+        run: pip install ".[ml,datasets]"
+
+      - name: Download real datasets
+        run: |
+          python scripts/download_olist.py
+          python scripts/download_online_retail.py
+
+      - name: Build the three stores (warehouse, dbt tests, models, decision analysis)
+        run: |
+          python -m commerceflow run --config configs/olist.yml
+          python -m commerceflow run --config configs/online_retail_ii.yml
+          python -m commerceflow run --config configs/shopify_demo.yml
+
+      - name: Build site
+        working-directory: site
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

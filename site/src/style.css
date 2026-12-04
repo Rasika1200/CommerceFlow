@@ -1,0 +1,41 @@
+/* A custom stylesheet replaces Framework's default, so import the base and the themes first */
+@import url("observablehq:default.css");
+@import url("observablehq:theme-air.css") (prefers-color-scheme: light);
+@import url("observablehq:theme-near-midnight.css") (prefers-color-scheme: dark);
+
+:root {
+  --late: #e4572e;
+  --ontime: #2a9d8f;
+  --model: #3d5a80;
+  --rule: #e9a23b;
+  --random: #9aa0a6;
+}
+.hdr { font-weight: 600; }
+.hero { margin: 2rem 0 1.5rem; max-width: 52rem; }
+.hero h1 { font-size: 2.6rem; line-height: 1.1; margin: 0 0 .75rem; max-width: none; }
+.hero p { font-size: 1.15rem; color: var(--theme-foreground-muted); max-width: 46rem; }
+.kpi { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.kpi-label { font-size: .85rem; color: var(--theme-foreground-muted); text-transform: uppercase; letter-spacing: .04em; }
+.kpi-note { font-size: .85rem; color: var(--theme-foreground-muted); }
+.late { color: var(--late); }
+.ontime { color: var(--ontime); }
+.callout { border-left: 4px solid var(--theme-foreground-focus); padding: .5rem 1rem; background: var(--theme-background-alt); border-radius: 4px; }
+.callout.warn { border-left-color: var(--rule); }
+.pill { display: inline-block; padding: .05rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+.pill.on { background: color-mix(in srgb, var(--ontime) 20%, transparent); color: var(--ontime); }
+.pill.off { background: color-mix(in srgb, var(--random) 25%, transparent); color: var(--theme-foreground-muted); }
+.links a { display: block; padding: .9rem 1rem; border: 1px solid var(--theme-foreground-faintest); border-radius: 8px; margin-bottom: .6rem; text-decoration: none; }
+.links a:hover { border-color: var(--theme-foreground-focus); }
+.links a strong { display: block; color: var(--theme-foreground); }
+.links a span { color: var(--theme-foreground-muted); font-size: .9rem; }
+table.simple { width: 100%; max-width: none; }
+table.simple td, table.simple th { padding: .35rem .6rem; }
+
+.flow { display: flex; flex-wrap: wrap; gap: .5rem; align-items: stretch; margin: 1.25rem 0 1.5rem; }
+.flow .step { flex: 1 1 8.5rem; position: relative; padding: .65rem .75rem; border-radius: 8px;
+  background: var(--theme-background-alt); border: 1px solid var(--theme-foreground-faintest); }
+.flow .step b { display: block; font-size: .95rem; }
+.flow .step span { display: block; font-size: .8rem; color: var(--theme-foreground-muted); line-height: 1.3; margin-top: .2rem; }
+.flow .step:not(:last-child)::after { content: "→"; position: absolute; right: -.55rem; top: 50%; transform: translateY(-50%);
+  color: var(--theme-foreground-muted); font-size: .9rem; z-index: 1; }
+.flow .step.store { border-color: var(--model); }
